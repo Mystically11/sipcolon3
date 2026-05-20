@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=sip:3
+Exec=sipcolon3
+Icon=sipcolon3
+Type=Application
+Categories=Network;Telephony;
+Comment=SIP client :3

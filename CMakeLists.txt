@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(sipcolon3 VERSION 0.1.0 LANGUAGES CXX)
+add_definitions(-DAPP_VERSION="${PROJECT_VERSION}")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,8 +37,10 @@ set(SOURCES
     src/ui/AccountListDialog.h
 )
 
+qt6_add_resources(RESOURCES resources.qrc)
+
 # target
-add_executable(${PROJECT_NAME} ${SOURCES})
+add_executable(${PROJECT_NAME} ${SOURCES} ${RESOURCES})
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/src
@@ -53,3 +56,5 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # install
 install(TARGETS ${PROJECT_NAME} DESTINATION bin)
+install(FILES sipcolon3.desktop DESTINATION share/applications)
+install(FILES icons/sipcolon3.png DESTINATION share/icons/hicolor/256x256/apps RENAME sipcolon3.png)

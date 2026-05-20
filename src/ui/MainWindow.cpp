@@ -9,6 +9,7 @@
 
 #include <QComboBox>
 #include <QMenuBar>
+#include <QLayout>
 #include <QStatusBar>
 #include <QMessageBox>
 #include <QSettings>
@@ -99,6 +100,7 @@ void MainWindow::setupUi() {
 
 void MainWindow::setupMenu() {
     auto *file = menuBar()->addMenu("&File");
+    auto *help = menuBar()->addMenu("&Help");
 
     auto *acctAction = file->addAction("&Account Settings...");
     acctAction->setShortcut(QKeySequence("Ctrl+,"));
@@ -109,6 +111,41 @@ void MainWindow::setupMenu() {
     auto *quit = file->addAction("&Quit");
     quit->setShortcut(QKeySequence::Quit);
     connect(quit, &QAction::triggered, this, &QWidget::close);
+    
+    auto *aboutAction = help->addAction("&About sip:3");
+    connect(aboutAction, &QAction::triggered, this, [this]() {
+        auto *dlg = new QDialog(this);
+        dlg->setWindowTitle("About sip:3");
+        dlg->setFixedSize(380, 280);
+
+        auto *layout = new QVBoxLayout(dlg);
+        layout->setAlignment(Qt::AlignCenter);
+
+        auto *icon = new QLabel(dlg);
+        icon->setPixmap(QIcon(":/icons/sipcolon3-full.png").pixmap(64, 64));
+        icon->setAlignment(Qt::AlignCenter);
+        layout->addWidget(icon);
+
+        auto *text = new QLabel(
+            "<center>"
+            "<h2>sip:3</h2>"
+            "<p>a minimal SIP client made in Qt</p>"
+            "<p>Version " APP_VERSION "</p>"
+            "<p>Made by <a href='https://hello.mystically.dev'>Mystically</a></p>"
+            "<p>App icon by <a href='https://toastito.co.uk'>Toastito</a></p>"
+            "<p>Source: <a href='https://forge.mystically.dev/mystically/sipcolon3'>forge.mystically.dev</a></p>"
+            "<p>License: GPL-2.0</p>"
+            "<p>♡</p>"
+            "</center>"
+        , dlg);
+        text->setTextFormat(Qt::RichText);
+        text->setOpenExternalLinks(true);
+        text->setAlignment(Qt::AlignCenter);
+        layout->addWidget(text);
+
+        dlg->exec();
+        dlg->deleteLater();
+    });
 }
 
 void MainWindow::showAccountList() {

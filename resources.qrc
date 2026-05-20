@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icons/sipcolon3.png</file>
+        <file>icons/sipcolon3-full.png</file>
+    </qresource>
+</RCC>

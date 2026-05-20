@@ -25,7 +25,6 @@ void DialPad::setupUi() {
     auto *layout = new QVBoxLayout(this);
 
     m_numberEdit = new QLineEdit(this);
-    m_numberEdit->setPlaceholderText("Enter number or SIP URI...");
     m_numberEdit->setAlignment(Qt::AlignCenter);
     auto numFont = m_numberEdit->font();
     numFont.setPointSize(18);
