@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QComboBox>
 #include <QMainWindow>
 #include <QStackedWidget>
 #include <QLabel>
@@ -15,11 +16,12 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 
 private slots:
-    void showAccountDialog();
-    void onRegistrationState(bool registered, int code, const QString &reason);
+    void showAccountList();
+    void onRegistrationState(const QString &accountId, bool registered, int code, const QString &reason);
     void onCallState(int state, const QString &stateText);
     void onIncomingCall(const QString &uri, const QString &name);
     void onCallRequested(const QString &number);
+    void refreshAccountCombo();
 
 private:
     void setupUi();
@@ -34,4 +36,6 @@ private:
     
     QLabel *m_accountLabel;
     QLabel *m_statusLabel;
+    QComboBox *m_accountCombo;
+    QLabel *m_accountWarning;
 };

@@ -61,6 +61,12 @@ void AccountDialog::loadFromSettings() {
     readJob->start();
 }
 
+void AccountDialog::setCredentials(const QString &user, const QString &domain, const QString &transport) {
+    m_user->setText(user);
+    m_domain->setText(domain);
+    m_transport->setCurrentText(transport.toUpper());
+}
+
 QString AccountDialog::username() const { return m_user->text().trimmed(); }
 QString AccountDialog::password() const { return m_pass->text(); }
 QString AccountDialog::domain() const { return m_domain->text().trimmed(); }

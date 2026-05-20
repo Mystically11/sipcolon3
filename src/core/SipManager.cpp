@@ -32,7 +32,8 @@ SipManager::SipManager(QObject *parent)
 
 SipManager::~SipManager() {
     // unregister and shutdown
-    m_account.reset();
+    qDeleteAll(m_accounts);
+    m_accounts.clear();
     try {
         m_endpoint.libDestroy();
     } catch (...) {}
@@ -40,89 +41,101 @@ SipManager::~SipManager() {
 
 // ===== ACCOUNT STUFF =====
 
-void SipManager::registerAccount(const QString &username,
-                                  const QString &password,
-                                  const QString &domain,
-                                  const QString &transport)
-{
-    // remove existing account
-    unregisterAccount();
+void SipManager::addAccount(const AccountInfo &info, const QString &password) {
+    // if already exists, remove the old one
+    removeAccount(info.id);
 
+    // create transport if needed
     pj::TransportConfig tCfg;
     tCfg.port = 0;
 
-    // create transport tunnel
-    if (transport.toLower() == "tls") {
+    if (info.transport.toLower() == "tls") {
         m_endpoint.transportCreate(PJSIP_TRANSPORT_TLS, tCfg);
-    } else if (transport.toLower() == "tcp") {
+    } else if (info.transport.toLower() == "tcp") {
         m_endpoint.transportCreate(PJSIP_TRANSPORT_TCP, tCfg);
     } else {
         m_endpoint.transportCreate(PJSIP_TRANSPORT_UDP, tCfg);
     }
 
-    // create account
     try {
         pj::AccountConfig acfg;
-        acfg.idUri = QString("sip:%1@%2").arg(username, domain).toStdString();
+        acfg.idUri = QString("sip:%1@%2").arg(info.username, info.domain).toStdString();
         acfg.regConfig.registrarUri =
-            QString("sip:%1;transport=%2").arg(domain, transport.toLower()).toStdString();
+            QString("sip:%1;transport=%2").arg(info.domain, info.transport.toLower()).toStdString();
 
         pj::AuthCredInfo cred("digest", "*",
-                              username.toStdString(), 0,
+                              info.username.toStdString(), 0,
                               password.toStdString());
         acfg.sipConfig.authCreds.push_back(cred);
 
-        // use stun for nat
         acfg.natConfig.sipStunUse = PJSUA_STUN_USE_DEFAULT;
         acfg.natConfig.mediaStunUse = PJSUA_STUN_USE_DEFAULT;
 
-        m_account = std::make_unique<SipAccount>(this);
-        m_account->create(acfg);
+        auto *account = new SipAccount(this, info.id);
+        account->create(acfg);
+        m_accounts.insert(info.id, account);
 
-        qDebug() << "[SipManager] Account created for" << username << "@" << domain;
+        // first account becomes active by default
+        if (m_activeAccountId.isEmpty()) {
+            m_activeAccountId = info.id;
+        }
+
+        qDebug() << "[SipManager] Account added:" << info.id;
 
     } catch (pj::Error &err) {
         qWarning() << "[SipManager] Account creation failed:" << QString::fromStdString(err.info());
-        emit registrationState(false, err.status, QString::fromStdString(err.info()));
+        emit registrationState(info.id, false, err.status, QString::fromStdString(err.info()));
     }
 }
 
-void SipManager::unregisterAccount() {
-    if (m_currentCall) {
-        hangupCall();
-    }
-    if (m_account) {
-        m_account->shutdown();
-        m_account.reset();
+void SipManager::removeAccount(const QString &id) {
+    if (!m_accounts.contains(id)) return;
+
+    auto *acc = m_accounts.take(id);
+    acc->shutdown();
+    delete acc;
+
+    if (m_activeAccountId == id) {
+        m_activeAccountId = m_accounts.isEmpty() ? QString() : m_accounts.firstKey();
     }
 }
 
-bool SipManager::isRegistered() const {
-    if (!m_account || !m_account->isValid()) return false;
+void SipManager::setActiveAccount(const QString &id) {
+    if (m_accounts.contains(id)) {
+        m_activeAccountId = id;
+    }
+}
+
+bool SipManager::isRegistered(const QString &id) const {
+    auto *acc = m_accounts.value(id, nullptr);
+    if (!acc || !acc->isValid()) return false;
     try {
-        auto info = m_account->getInfo();
-        return info.regIsActive;
+        return acc->getInfo().regIsActive;
     } catch (...) {
         return false;
     }
 }
 
+bool SipManager::isRegistered() const {
+    return isRegistered(m_activeAccountId);
+}
+
 // ===== CALL STUFF =====
 
 void SipManager::makeCall(const QString &uri) {
-    if (!m_account || m_currentCall) return;
+    auto *acc = m_accounts.value(m_activeAccountId, nullptr);
+    if (!acc || m_currentCall) return;
 
     try {
-        auto *call = new SipCall(*m_account, this);
+        auto *call = new SipCall(*acc, this);
         pj::CallOpParam prm(true);
         prm.opt.audioCount = 1;
         prm.opt.videoCount = 0;
         prm.opt.textCount = 0;
 
-        // build sip uri
         QString sipUri = uri;
         if (!sipUri.startsWith("sip:")) {
-            auto info = m_account->getInfo();
+            auto info = acc->getInfo();
             auto accountUri = QString::fromStdString(info.uri);
             auto atIdx = accountUri.indexOf('@');
             auto domain = accountUri.mid(atIdx + 1).remove('>');

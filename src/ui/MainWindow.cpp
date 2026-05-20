@@ -2,14 +2,17 @@
 #include "AccountDialog.h"
 #include "DialPad.h"
 #include "CallWidget.h"
+#include "AccountListDialog.h"
 #include "../core/SipManager.h"
 
 #include <qt6keychain/keychain.h>
 
+#include <QComboBox>
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QMessageBox>
 #include <QSettings>
+#include <QToolBar>
 
 #include <pjsip/sip_types.h>
 
@@ -59,6 +62,33 @@ void MainWindow::setupUi() {
     m_stack->addWidget(m_dialPad);
     m_stack->addWidget(m_callWidget);
 
+    auto *toolbar = addToolBar("Accounts");
+    toolbar->setMovable(false);
+    m_accountCombo = new QComboBox(this);
+    m_accountCombo->setMinimumWidth(150);
+    m_accountCombo->setToolTip("Active account");
+    toolbar->addWidget(m_accountCombo);
+
+    m_accountWarning = new QLabel(this);
+    m_accountWarning->setPixmap(QIcon::fromTheme("dialog-warning").pixmap(16, 16));
+    m_accountWarning->setToolTip("Account registration failed");
+    m_accountWarning->hide();
+    toolbar->addWidget(m_accountWarning);
+
+    connect(m_accountCombo, &QComboBox::currentTextChanged,
+            this, [this](const QString &id) {
+        m_sip->setActiveAccount(id);
+        QSettings s;
+        s.setValue("activeAccount", id);
+        if (m_sip->isRegistered()) {
+            m_accountLabel->setText(id);
+            m_statusLabel->setText("Registered");
+        } else {
+            m_accountLabel->setText(id);
+            m_statusLabel->setText("Not registered");
+        }
+    });
+
     m_accountLabel = new QLabel("");
     m_statusLabel = new QLabel("Not connected");
     statusBar()->addWidget(m_accountLabel);
@@ -72,7 +102,7 @@ void MainWindow::setupMenu() {
 
     auto *acctAction = file->addAction("&Account Settings...");
     acctAction->setShortcut(QKeySequence("Ctrl+,"));
-    connect(acctAction, &QAction::triggered, this, &MainWindow::showAccountDialog);
+    connect(acctAction, &QAction::triggered, this, &MainWindow::showAccountList);
 
     file->addSeparator();
 
@@ -81,58 +111,81 @@ void MainWindow::setupMenu() {
     connect(quit, &QAction::triggered, this, &QWidget::close);
 }
 
-void MainWindow::showAccountDialog() {
-    AccountDialog dlg(this);
-    dlg.loadFromSettings();
+void MainWindow::showAccountList() {
+    AccountListDialog dlg(m_sip, this);
 
-    if (dlg.exec() == QDialog::Accepted) {
-        QSettings s;
-        s.setValue("sip/username", dlg.username());
+    connect(&dlg, &AccountListDialog::accountAdded,
+            this, [this](const AccountInfo &info, const QString &password) {
+        m_sip->addAccount(info, password);
+        m_accountCombo->clear();
+        for (const auto &id : m_sip->accountIds()) {
+            m_accountCombo->addItem(id);
+        }
+        m_accountCombo->setCurrentText(m_sip->activeAccountId());
+    });
 
-        auto *writeJob = new QKeychain::WritePasswordJob("sipcolon3", this);
-        writeJob->setKey("sip/password");
-        writeJob->setTextData(dlg.password());
-        writeJob->start();
-        s.setValue("sip/domain", dlg.domain());
-        s.setValue("sip/transport", dlg.transport());
+    connect(&dlg, &AccountListDialog::accountRemoved,
+            this, [this](const QString &id) {
+        m_sip->removeAccount(id);
+        m_accountCombo->clear();
+        for (const auto &aid : m_sip->accountIds()) {
+            m_accountCombo->addItem(aid);
+        }
+    });
 
-        m_sip->registerAccount(dlg.username(), dlg.password(),
-                               dlg.domain(), dlg.transport());
-    }
+    dlg.loadAccounts();
+    dlg.exec();
 }
 
 void MainWindow::autoRegister() {
     QSettings s;
-    auto user = s.value("sip/username").toString();
-    auto domain = s.value("sip/domain").toString();
-    auto transport = s.value("sip/transport", "UDP").toString();
+    int count = s.beginReadArray("accounts");
 
-    if (user.isEmpty() || domain.isEmpty()) return;
+    QList<AccountInfo> accounts;
+    for (int i = 0; i < count; ++i) {
+        s.setArrayIndex(i);
+        AccountInfo info;
+        info.id = s.value("id").toString();
+        info.username = s.value("username").toString();
+        info.domain = s.value("domain").toString();
+        info.transport = s.value("transport", "UDP").toString();
+        accounts.append(info);
+    }
+    s.endArray();
 
-    auto *readJob = new QKeychain::ReadPasswordJob("sipcolon3", this);
-    readJob->setKey("sip/password");
-    connect(readJob, &QKeychain::ReadPasswordJob::finished, this, [=]() {
-        QString pass = readJob->textData();
-        m_sip->registerAccount(user, pass, domain, transport);
-        readJob->deleteLater();
-    });
-    readJob->start();
+    QString lastActive = s.value("activeAccount").toString();
+    for (const auto &info : accounts) {
+        auto *readJob = new QKeychain::ReadPasswordJob("sipcolon3", this);
+        readJob->setKey("password/" + info.id);
+        connect(readJob, &QKeychain::ReadPasswordJob::finished, this, [=]() {
+            m_sip->addAccount(info, readJob->textData());
+            m_accountCombo->addItem(info.id);
+            if (!lastActive.isEmpty()) {
+                m_accountCombo->setCurrentText(lastActive);
+            }
+            readJob->deleteLater();
+        });
+        readJob->start();
+    }
 }
 
 // ===== STATES =====
 
-void MainWindow::onRegistrationState(bool registered, int code, const QString &reason) {
-    if (registered) {
-        QSettings s;
-        m_accountLabel->setText(s.value("sip/username").toString());
-        m_accountLabel->setToolTip(s.value("sip/username").toString() + "@" + s.value("sip/domain").toString());
-        m_statusLabel->setText(QString("Registered (%1)").arg(code));
-    } else if (code >= 400) {
-        m_accountLabel->clear();
-        m_statusLabel->setText(QString("Failed: %1 %2").arg(code).arg(reason));
-    } else {
-        m_accountLabel->clear();
-        m_statusLabel->setText("Registering...");
+void MainWindow::onRegistrationState(const QString &accountId, bool registered, int code, const QString &reason) {
+    refreshAccountCombo();
+    if (accountId == m_sip->activeAccountId()) {
+        m_accountLabel->setText(accountId);
+        if (registered) {
+            m_statusLabel->setText("Registered");
+            m_accountWarning->hide();
+        } else if (code >= 400) {
+            m_statusLabel->setText("Failed: " + reason);
+            m_accountWarning->setToolTip("Registration failed: " + reason);
+            m_accountWarning->show();
+        } else {
+            m_statusLabel->setText("Registering...");
+            m_accountWarning->hide();
+        }
     }
 }
 
@@ -143,6 +196,7 @@ void MainWindow::onCallState(int state, const QString &stateText) {
     case PJSIP_INV_STATE_CALLING:
     case PJSIP_INV_STATE_EARLY:
         m_callWidget->setCallerInfo("", m_dialPad->currentNumber());
+        m_callWidget->setStateText("Early media");
         m_callWidget->showIncomingControls(false);
         m_callWidget->resetMuteHold();
         m_stack->setCurrentIndex(1);
@@ -170,7 +224,7 @@ void MainWindow::onCallState(int state, const QString &stateText) {
 
 void MainWindow::onIncomingCall(const QString &uri, const QString &name) {
     m_callWidget->setCallerInfo(name, uri);
-    m_callWidget->setStateText("Incoming call...");
+    m_callWidget->setStateText("Incoming call");
     m_callWidget->showIncomingControls(true);
     m_callWidget->resetMuteHold();
     m_stack->setCurrentIndex(1);
@@ -187,4 +241,17 @@ void MainWindow::onCallRequested(const QString &number) {
     }
     if (m_sip->isInCall()) return;
     m_sip->makeCall(number);
+}
+
+// ===== MISC =====
+
+void MainWindow::refreshAccountCombo() {
+    m_accountCombo->clear();
+    for (const auto &id : m_sip->accountIds()) {
+        QIcon icon = m_sip->isRegistered(id)
+            ? QIcon::fromTheme("dialog-ok")
+            : QIcon::fromTheme("dialog-warning");
+        m_accountCombo->addItem(icon, id);
+    }
+    m_accountCombo->setCurrentText(m_sip->activeAccountId());
 }

@@ -41,7 +41,7 @@ cmake --build build -j$(nproc)
 
 - [x] DTMF keypad
 - [x] Keyring integration so passwords dont have to be stored in plain text
-- [ ] Multiple account support
+- [x] Multiple account support
 - [ ] System tray and desktop notifications for incoming calls
 - [ ] Call history panel
 - [ ] Contact list / speed dial

@@ -4,11 +4,13 @@
 
 #include <QDebug>
 
-SipAccount::SipAccount(SipManager *mgr)
+SipAccount::SipAccount(SipManager *mgr, const QString &accountId)
     : pj::Account()
     , m_mgr(mgr)
+    , m_accountId(accountId)
 {
 }
+
 
 // i don't know what this is supposed to do but it refuses to build without it
 SipAccount::~SipAccount() {}
@@ -19,12 +21,7 @@ void SipAccount::onRegState(pj::OnRegStateParam &prm) {
     int code = prm.code;
     QString reason = QString::fromStdString(prm.reason);
 
-    qDebug() << "[SipAccount] Registration:" << (registered ? "OK" : "Failed")
-             << "code=" << code << reason;
-
-    // registrationState fires on the PJSIP worker thread
-    // Qt::QueuedConnection on the receiving end makes sure it's processed on the main thread
-    emit m_mgr->registrationState(registered, code, reason);
+    emit m_mgr->registrationState(m_accountId, registered, code, reason);
 }
 
 void SipAccount::onIncomingCall(pj::OnIncomingCallParam &prm) {

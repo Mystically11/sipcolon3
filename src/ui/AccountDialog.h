@@ -16,6 +16,7 @@ public:
     QString transport() const;
 
     void loadFromSettings();
+    void setCredentials(const QString &user, const QString &domain, const QString &transport);
 
 private:
     void setupUi();

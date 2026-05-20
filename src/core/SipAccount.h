@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QString>
 #include <pjsua2.hpp>
 
 class SipManager;
@@ -9,12 +10,15 @@ class SipManager;
  */
 class SipAccount : public pj::Account {
 public:
-    explicit SipAccount(SipManager *mgr);
+    explicit SipAccount(SipManager *mgr, const QString &accountId);
     ~SipAccount() override;
 
     void onRegState(pj::OnRegStateParam &prm) override;
     void onIncomingCall(pj::OnIncomingCallParam &prm) override;
 
+    QString accountId() const { return m_accountId; }
+
 private:
     SipManager *m_mgr;
+    QString m_accountId;
 };

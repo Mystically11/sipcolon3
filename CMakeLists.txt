@@ -17,6 +17,7 @@ pkg_check_modules(PJSIP REQUIRED IMPORTED_TARGET libpjproject)
 # sources
 set(SOURCES
     src/main.cpp
+    src/core/AccountInfo.h
     src/core/SipManager.cpp
     src/core/SipManager.h
     src/core/SipAccount.cpp
@@ -31,6 +32,8 @@ set(SOURCES
     src/ui/CallWidget.h
     src/ui/AccountDialog.cpp
     src/ui/AccountDialog.h
+    src/ui/AccountListDialog.cpp
+    src/ui/AccountListDialog.h
 )
 
 # target

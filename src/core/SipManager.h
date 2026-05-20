@@ -1,7 +1,10 @@
 #pragma once
 
+#include "AccountInfo.h"
+
 #include <QObject>
 #include <QString>
+#include <QMap>
 #include <memory>
 
 #include <pjsua2.hpp>
@@ -23,11 +26,12 @@ public:
     ~SipManager() override;
 
     // acc management
-    void registerAccount(const QString &username,
-                         const QString &password,
-                         const QString &domain,
-                         const QString &transport = "udp");
-    void unregisterAccount();
+    void addAccount(const AccountInfo &info, const QString &password);
+    void removeAccount(const QString &id);
+    void setActiveAccount(const QString &id);
+    QString activeAccountId() const { return m_activeAccountId; }
+    QStringList accountIds() const { return m_accounts.keys(); }
+    bool isRegistered(const QString &id) const;
     bool isRegistered() const;
 
     // call management
@@ -40,17 +44,16 @@ public:
 
     bool isInCall() const;
 
-    SipAccount *account() const { return m_account.get(); }
-
 signals:
     // emitted from PJSIP thread, use Qt::QueuedConnection
-    void registrationState(bool registered, int code, const QString &reason);
+    void registrationState(const QString &accountId, bool registered, int code, const QString &reason);
     void callState(int state, const QString &stateText);
     void incomingCall(const QString &callerUri, const QString &callerName);
 
 private:
     pj::Endpoint m_endpoint;
-    std::unique_ptr<SipAccount> m_account;
+    QMap<QString, SipAccount*> m_accounts;
+    QString m_activeAccountId;
     SipCall *m_currentCall = nullptr;
 
     friend class SipAccount;
