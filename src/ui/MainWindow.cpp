@@ -4,6 +4,8 @@
 #include "CallWidget.h"
 #include "../core/SipManager.h"
 
+#include <qt6keychain/keychain.h>
+
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QMessageBox>
@@ -87,8 +89,10 @@ void MainWindow::showAccountDialog() {
         QSettings s;
         s.setValue("sip/username", dlg.username());
 
-        // TODO use a keyring okay so what you're gonna do is Open Claude and vibecode this entire thing because i don't know how keyrings work
-        s.setValue("sip/password", dlg.password());
+        auto *writeJob = new QKeychain::WritePasswordJob("sipcolon3", this);
+        writeJob->setKey("sip/password");
+        writeJob->setTextData(dlg.password());
+        writeJob->start();
         s.setValue("sip/domain", dlg.domain());
         s.setValue("sip/transport", dlg.transport());
 
@@ -100,13 +104,19 @@ void MainWindow::showAccountDialog() {
 void MainWindow::autoRegister() {
     QSettings s;
     auto user = s.value("sip/username").toString();
-    auto pass = s.value("sip/password").toString();
     auto domain = s.value("sip/domain").toString();
     auto transport = s.value("sip/transport", "UDP").toString();
 
-    if (!user.isEmpty() && !domain.isEmpty()) {
+    if (user.isEmpty() || domain.isEmpty()) return;
+
+    auto *readJob = new QKeychain::ReadPasswordJob("sipcolon3", this);
+    readJob->setKey("sip/password");
+    connect(readJob, &QKeychain::ReadPasswordJob::finished, this, [=]() {
+        QString pass = readJob->textData();
         m_sip->registerAccount(user, pass, domain, transport);
-    }
+        readJob->deleteLater();
+    });
+    readJob->start();
 }
 
 // ===== STATES =====

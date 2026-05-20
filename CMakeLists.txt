@@ -9,6 +9,7 @@ set(CMAKE_AUTORCC ON)
 # dependencies
 find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui)
 find_package(PkgConfig REQUIRED)
+find_package(Qt6Keychain REQUIRED)
 
 # pjproject ships .pc files on red hat distributions
 pkg_check_modules(PJSIP REQUIRED IMPORTED_TARGET libpjproject)
@@ -44,6 +45,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Core
     Qt6::Gui
     PkgConfig::PJSIP
+    qt6keychain
 )
 
 # install

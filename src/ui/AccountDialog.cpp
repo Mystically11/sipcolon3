@@ -1,5 +1,7 @@
 #include "AccountDialog.h"
 
+#include <qt6keychain/keychain.h>
+
 #include <QVBoxLayout>
 #include <QFormLayout>
 #include <QDialogButtonBox>
@@ -47,11 +49,16 @@ void AccountDialog::setupUi() {
 void AccountDialog::loadFromSettings() {
     QSettings s;
     m_user->setText(s.value("sip/username").toString());
-
-    // TODO put this in a keyring bro storing passwords in plaintext in the big 26 is crazy :skull:
-    m_pass->setText(s.value("sip/password").toString());
     m_domain->setText(s.value("sip/domain").toString());
     m_transport->setCurrentText(s.value("sip/transport", "UDP").toString());
+
+    auto *readJob = new QKeychain::ReadPasswordJob("sipcolon3", this);
+    readJob->setKey("sip/password");
+    connect(readJob, &QKeychain::ReadPasswordJob::finished, this, [=]() {
+        m_pass->setText(readJob->textData());
+        readJob->deleteLater();
+    });
+    readJob->start();
 }
 
 QString AccountDialog::username() const { return m_user->text().trimmed(); }

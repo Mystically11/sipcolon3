@@ -17,8 +17,8 @@ SipManager::SipManager(QObject *parent)
         epCfg.uaConfig.mainThreadOnly = false;
 
         // log config (use 3 normally, 5 if shit goes wrong for debugging)
-        epCfg.logConfig.level = 5;
-        epCfg.logConfig.consoleLevel = 5;
+        epCfg.logConfig.level = 3;
+        epCfg.logConfig.consoleLevel = 3;
 
         m_endpoint.libInit(epCfg);
 
