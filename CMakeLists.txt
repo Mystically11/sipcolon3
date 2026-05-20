@@ -1,0 +1,50 @@
+cmake_minimum_required(VERSION 3.20)
+project(sipcolon3 VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+
+# dependencies
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui)
+find_package(PkgConfig REQUIRED)
+
+# pjproject ships .pc files on red hat distributions
+pkg_check_modules(PJSIP REQUIRED IMPORTED_TARGET libpjproject)
+
+# sources
+set(SOURCES
+    src/main.cpp
+    src/core/SipManager.cpp
+    src/core/SipManager.h
+    src/core/SipAccount.cpp
+    src/core/SipAccount.h
+    src/core/SipCall.cpp
+    src/core/SipCall.h
+    src/ui/MainWindow.cpp
+    src/ui/MainWindow.h
+    src/ui/DialPad.cpp
+    src/ui/DialPad.h
+    src/ui/CallWidget.cpp
+    src/ui/CallWidget.h
+    src/ui/AccountDialog.cpp
+    src/ui/AccountDialog.h
+)
+
+# target
+add_executable(${PROJECT_NAME} ${SOURCES})
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    Qt6::Widgets
+    Qt6::Core
+    Qt6::Gui
+    PkgConfig::PJSIP
+)
+
+# install
+install(TARGETS ${PROJECT_NAME} DESTINATION bin)

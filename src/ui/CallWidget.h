@@ -1,0 +1,46 @@
+#pragma once
+
+#include <QWidget>
+#include <QLabel>
+#include <QPushButton>
+#include <QTimer>
+#include <QElapsedTimer>
+
+class CallWidget : public QWidget {
+    Q_OBJECT
+
+public:
+    explicit CallWidget(QWidget *parent = nullptr);
+
+    void setCallerInfo(const QString &name, const QString &uri);
+    void setStateText(const QString &text);
+    void startDurationTimer();
+    void stopDurationTimer();
+    void showIncomingControls(bool incoming);
+    void resetMuteHold();
+
+signals:
+    void hangupClicked();
+    void muteClicked();
+    void holdClicked();
+    void acceptClicked();
+    void declineClicked();
+
+private:
+    void setupUi();
+
+    QLabel *m_nameLabel;
+    QLabel *m_uriLabel;
+    QLabel *m_stateLabel;
+    QLabel *m_durationLabel;
+
+    QPushButton *m_muteBtn;
+    QPushButton *m_holdBtn;
+    QPushButton *m_hangupBtn;
+
+    QWidget *m_activeControls;
+    QWidget *m_incomingControls;
+
+    QTimer m_tick;
+    QElapsedTimer m_elapsed;
+};
