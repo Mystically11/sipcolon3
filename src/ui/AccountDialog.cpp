@@ -37,11 +37,6 @@ void AccountDialog::setupUi() {
 
     layout->addLayout(form);
 
-    auto *note = new QLabel(
-        "<small>Credentials are saved locally via QSettings.</small>", this);
-    note->setWordWrap(true);
-    layout->addWidget(note);
-
     auto *buttons = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
