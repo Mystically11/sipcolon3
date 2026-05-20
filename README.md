@@ -39,6 +39,7 @@ cmake --build build -j$(nproc)
 
 ## TODO
 
+- [x] DTMF keypad
 - [ ] Keyring integration so passwords dont have to be stored in plain text
 - [ ] Multiple account support
 - [ ] System tray and desktop notifications for incoming calls

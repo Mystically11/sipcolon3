@@ -6,6 +6,7 @@
 #include <QTimer>
 #include <QElapsedTimer>
 
+class QGridLayout;
 class CallWidget : public QWidget {
     Q_OBJECT
 
@@ -25,6 +26,7 @@ signals:
     void holdClicked();
     void acceptClicked();
     void declineClicked();
+    void dtmfPressed(const QString &digit);
 
 private:
     void setupUi();
@@ -43,4 +45,9 @@ private:
 
     QTimer m_tick;
     QElapsedTimer m_elapsed;
+
+    QWidget *m_dtmfPad;
+    QPushButton *m_dtmfToggle;
+    void buildDtmfPad();
 };
+

@@ -31,5 +31,7 @@ private:
     QStackedWidget *m_stack;
     DialPad *m_dialPad;
     CallWidget *m_callWidget;
+    
+    QLabel *m_accountLabel;
     QLabel *m_statusLabel;
 };

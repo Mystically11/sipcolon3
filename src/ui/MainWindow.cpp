@@ -36,6 +36,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_callWidget, &CallWidget::hangupClicked, m_sip, &SipManager::hangupCall);
     connect(m_callWidget, &CallWidget::muteClicked, m_sip, &SipManager::toggleMute);
+    connect(m_callWidget, &CallWidget::dtmfPressed, m_sip, &SipManager::sendDtmf);
     connect(m_callWidget, &CallWidget::holdClicked, m_sip, &SipManager::toggleHold);
     connect(m_callWidget, &CallWidget::acceptClicked, m_sip, &SipManager::acceptCall);
     connect(m_callWidget, &CallWidget::declineClicked, m_sip, &SipManager::hangupCall);
@@ -56,8 +57,12 @@ void MainWindow::setupUi() {
     m_stack->addWidget(m_dialPad);
     m_stack->addWidget(m_callWidget);
 
+    m_accountLabel = new QLabel("");
     m_statusLabel = new QLabel("Not connected");
-    statusBar()->addPermanentWidget(m_statusLabel);
+    statusBar()->addWidget(m_accountLabel);
+    statusBar()->addWidget(new QWidget(), 1);
+    statusBar()->addWidget(m_statusLabel);
+    statusBar()->setContentsMargins(12,0,0,0);
 }
 
 void MainWindow::setupMenu() {
@@ -108,10 +113,15 @@ void MainWindow::autoRegister() {
 
 void MainWindow::onRegistrationState(bool registered, int code, const QString &reason) {
     if (registered) {
+        QSettings s;
+        m_accountLabel->setText(s.value("sip/username").toString());
+        m_accountLabel->setToolTip(s.value("sip/username").toString() + "@" + s.value("sip/domain").toString());
         m_statusLabel->setText(QString("Registered (%1)").arg(code));
     } else if (code >= 400) {
+        m_accountLabel->clear();
         m_statusLabel->setText(QString("Failed: %1 %2").arg(code).arg(reason));
     } else {
+        m_accountLabel->clear();
         m_statusLabel->setText("Registering...");
     }
 }

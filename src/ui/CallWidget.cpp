@@ -45,28 +45,57 @@ void CallWidget::setupUi() {
     df.setPointSize(28);
     m_durationLabel->setFont(df);
     m_durationLabel->setAlignment(Qt::AlignCenter);
+    m_durationLabel->hide();
     layout->addWidget(m_durationLabel);
+
+    buildDtmfPad();
+    layout->addWidget(m_dtmfPad);
 
     layout->addStretch();
 
     // active call controls
+    const int activeControlsWidth = 80;
     m_activeControls = new QWidget(this);
     auto *acLayout = new QHBoxLayout(m_activeControls);
 
-    m_muteBtn = new QPushButton("Mute", this);
+    m_dtmfToggle = new QPushButton(this);
+    m_dtmfToggle->setCheckable(true);
+    m_dtmfToggle->setMinimumWidth(activeControlsWidth);
+    m_dtmfToggle->setMinimumHeight(44);
+    m_dtmfToggle->setToolTip("Keypad");
+    m_dtmfToggle->setAccessibleName("Keypad");
+    m_dtmfToggle->setIcon(QIcon::fromTheme("input-dialpad"));
+    connect(m_dtmfToggle, &QPushButton::clicked, this, [this](bool checked) {
+        m_dtmfPad->setVisible(checked);
+    });
+
+    m_muteBtn = new QPushButton(this);
     m_muteBtn->setCheckable(true);
+    m_muteBtn->setMinimumWidth(activeControlsWidth);
     m_muteBtn->setMinimumHeight(44);
+    m_muteBtn->setToolTip("Mute");
+    m_muteBtn->setAccessibleName("Mute");
+    m_muteBtn->setIcon(QIcon::fromTheme("microphone-sensitivity-muted"));
     connect(m_muteBtn, &QPushButton::clicked, this, &CallWidget::muteClicked);
 
-    m_holdBtn = new QPushButton("Hold", this);
+    m_holdBtn = new QPushButton(this);
     m_holdBtn->setCheckable(true);
+    m_holdBtn->setMinimumWidth(activeControlsWidth);
     m_holdBtn->setMinimumHeight(44);
+    m_holdBtn->setToolTip("Hold");
+    m_holdBtn->setAccessibleName("Hold");
+    m_holdBtn->setIcon(QIcon::fromTheme("media-playback-pause"));
     connect(m_holdBtn, &QPushButton::clicked, this, &CallWidget::holdClicked);
 
-    m_hangupBtn = new QPushButton("Hang Up", this);
+    m_hangupBtn = new QPushButton(this);
+    m_hangupBtn->setMinimumWidth(activeControlsWidth);
     m_hangupBtn->setMinimumHeight(44);
+    m_hangupBtn->setToolTip("Hangup");
+    m_hangupBtn->setAccessibleName("Hangup");
+    m_hangupBtn->setIcon(QIcon::fromTheme("call-stop"));
     connect(m_hangupBtn, &QPushButton::clicked, this, &CallWidget::hangupClicked);
 
+    acLayout->addWidget(m_dtmfToggle);
     acLayout->addWidget(m_muteBtn);
     acLayout->addWidget(m_holdBtn);
     acLayout->addWidget(m_hangupBtn);
@@ -76,12 +105,18 @@ void CallWidget::setupUi() {
     m_incomingControls = new QWidget(this);
     auto *icLayout = new QHBoxLayout(m_incomingControls);
 
-    auto *acceptBtn = new QPushButton("Accept", this);
+    auto *acceptBtn = new QPushButton(this);
     acceptBtn->setMinimumHeight(52);
+    acceptBtn->setToolTip("Accept");
+    acceptBtn->setAccessibleName("Accept");
+    acceptBtn->setIcon(QIcon::fromTheme("call-start"));
     connect(acceptBtn, &QPushButton::clicked, this, &CallWidget::acceptClicked);
 
-    auto *declineBtn = new QPushButton("Decline", this);
+    auto *declineBtn = new QPushButton(this);
     declineBtn->setMinimumHeight(52);
+    declineBtn->setToolTip("Decline");
+    declineBtn->setAccessibleName("Decline");
+    declineBtn->setIcon(QIcon::fromTheme("call-stop"));
     connect(declineBtn, &QPushButton::clicked, this, &CallWidget::declineClicked);
 
     icLayout->addWidget(acceptBtn);
@@ -104,10 +139,13 @@ void CallWidget::startDurationTimer() {
     m_elapsed.start();
     m_tick.start(500);
     m_durationLabel->setText("00:00");
+    m_durationLabel->show();
 }
 
 void CallWidget::stopDurationTimer() {
     m_tick.stop();
+    m_durationLabel->hide();
+    m_durationLabel->setText("00:00");
 }
 
 void CallWidget::showIncomingControls(bool incoming) {
@@ -118,5 +156,29 @@ void CallWidget::showIncomingControls(bool incoming) {
 void CallWidget::resetMuteHold() {
     m_muteBtn->setChecked(false);
     m_holdBtn->setChecked(false);
-    m_durationLabel->setText("00:00");
+    m_dtmfToggle->setChecked(false);
+    m_dtmfPad->hide();
+}
+
+void CallWidget::buildDtmfPad() {
+    m_dtmfPad = new QWidget(this);
+    auto *grid = new QGridLayout(m_dtmfPad);
+    grid->setSpacing(4);
+
+    const char keys[12] = {'1','2','3','4','5','6','7','8','9','*','0','#'};
+
+    for (int i = 0; i < 12; ++i) {
+        auto *btn = new QPushButton(QString(QChar(keys[i])), this);
+        btn->setMinimumSize(56, 40);
+        btn->setAccessibleName(QString("DTMF %1").arg(QChar(keys[i])));
+
+        QString digit(keys[i]);
+        connect(btn, &QPushButton::clicked, this, [this, digit]() {
+            emit dtmfPressed(digit);
+        });
+
+        grid->addWidget(btn, i / 3, i % 3);
+    }
+
+    m_dtmfPad->hide();
 }

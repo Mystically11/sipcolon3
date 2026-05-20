@@ -73,17 +73,23 @@ void DialPad::setupUi() {
 
     auto *bottomRow = new QHBoxLayout();
 
-    auto *backspace = new QPushButton("⌫", this);
+    auto *backspace = new QPushButton(this);
     backspace->setMinimumHeight(48);
+    backspace->setToolTip("Backspace");
+    backspace->setAccessibleName("Backspace");
+    backspace->setIcon(QIcon::fromTheme("edit-clear"));
     connect(backspace, &QPushButton::clicked, this, [this]() {
         m_numberEdit->backspace();
     });
 
-    auto *callBtn = new QPushButton("📞  Call", this);
+    auto *callBtn = new QPushButton(this);
     callBtn->setMinimumHeight(48);
     auto cbFont = callBtn->font();
     cbFont.setBold(true);
     callBtn->setFont(cbFont);
+    callBtn->setIcon(QIcon::fromTheme("call-start"));
+    callBtn->setToolTip("Call");
+    callBtn->setAccessibleName("Call");
     callBtn->setDefault(true);
 
     connect(callBtn, &QPushButton::clicked, this, [this]() {
