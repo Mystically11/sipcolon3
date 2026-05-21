@@ -1,0 +1,9 @@
+[Global]
+IconName=sipcolon3
+Comment=sip:3
+
+[Event/incomingCall]
+Name=Incoming Call
+Comment=Someone is calling
+Action=Popup
+Urgency=Critical

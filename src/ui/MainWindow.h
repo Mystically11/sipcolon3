@@ -1,8 +1,10 @@
 #pragma once
 
+#include <KNotification>
 #include <QComboBox>
 #include <QMainWindow>
 #include <QStackedWidget>
+#include <QSystemTrayIcon>
 #include <QLabel>
 
 class SipManager;
@@ -26,9 +28,13 @@ private slots:
 private:
     void setupUi();
     void setupMenu();
+    void setupTray();
     void autoRegister();
 
     SipManager *m_sip;
+
+    QSystemTrayIcon *m_tray;
+    KNotification *m_incomingNotification = nullptr;
 
     QStackedWidget *m_stack;
     DialPad *m_dialPad;
@@ -38,4 +44,7 @@ private:
     QLabel *m_statusLabel;
     QComboBox *m_accountCombo;
     QLabel *m_accountWarning;
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
 };

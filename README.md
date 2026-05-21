@@ -8,7 +8,7 @@ because I hate how every other client looks and behaves
 ## Install dependencies (Red Hat)
 
 ```bash
-sudo dnf install qt6-qtbase-devel pjproject-devel qtkeychain-qt6-devel cmake gcc-c++ pkg-config
+sudo dnf install qt6-qtbase-devel pjproject-devel qtkeychain-qt6-devel kf6-knotifications-devel cmake gcc-c++ pkg-config
 ```
 > [!NOTE]
 > If you get `PJMEDIA_EAUD_NODEFDEV` (no audio device found) when making calls,
@@ -42,7 +42,7 @@ cmake --build build -j$(nproc)
 - [x] DTMF keypad
 - [x] Keyring integration so passwords dont have to be stored in plain text
 - [x] Multiple account support
-- [ ] System tray and desktop notifications for incoming calls
+- [x] System tray and desktop notifications for incoming calls
 - [ ] Call history panel
 - [ ] Contact list / speed dial
 - [ ] Audio device selector (through AudDevManager)

@@ -7,7 +7,9 @@
 
 #include <qt6keychain/keychain.h>
 
+#include <QApplication>
 #include <QComboBox>
+#include <QCloseEvent>
 #include <QMenuBar>
 #include <QLayout>
 #include <QStatusBar>
@@ -24,6 +26,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     setupUi();
     setupMenu();
+    setupTray();
 
     // signal routing (use Qt::QueuedConnection thread safety something something booo)
     connect(m_sip, &SipManager::registrationState,
@@ -110,7 +113,9 @@ void MainWindow::setupMenu() {
 
     auto *quit = file->addAction("&Quit");
     quit->setShortcut(QKeySequence::Quit);
-    connect(quit, &QAction::triggered, this, &QWidget::close);
+    connect(quit, &QAction::triggered, this, []() {
+        QApplication::quit();
+    });
     
     auto *aboutAction = help->addAction("&About sip:3");
     connect(aboutAction, &QAction::triggered, this, [this]() {
@@ -145,6 +150,47 @@ void MainWindow::setupMenu() {
 
         dlg->exec();
         dlg->deleteLater();
+    });
+}
+
+void MainWindow::setupTray() {
+    m_tray = new QSystemTrayIcon(QIcon(":/icons/sipcolon3.png"), this);
+    m_tray->setToolTip("sip:3");
+
+    auto *trayMenu = new QMenu(this);
+
+    auto *toggleAction = trayMenu->addAction("Hide", this, [this]() {
+        if (isVisible()) {
+            hide();
+        } else {
+            show();
+            raise();
+            activateWindow();
+        }
+    });
+
+    connect(trayMenu, &QMenu::aboutToShow, this, [this, toggleAction]() {
+        toggleAction->setText(isVisible() ? "Hide" : "Show");
+    });
+    
+    trayMenu->addSeparator();
+    trayMenu->addAction("Quit", this, []() {
+        QApplication::quit();
+    });
+
+    m_tray->setContextMenu(trayMenu);
+    m_tray->show();
+
+    connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
+        if (reason == QSystemTrayIcon::Trigger) {
+            if (isVisible()) {
+                hide();
+            } else {
+                show();
+                raise();
+                activateWindow();
+            }
+        }
     });
 }
 
@@ -206,6 +252,15 @@ void MainWindow::autoRegister() {
     }
 }
 
+void MainWindow::closeEvent(QCloseEvent *event) {
+    if (m_tray->isVisible()) {
+        hide();
+        event->ignore();
+    } else {
+        event->accept();
+    }
+}
+
 // ===== STATES =====
 
 void MainWindow::onRegistrationState(const QString &accountId, bool registered, int code, const QString &reason) {
@@ -244,12 +299,20 @@ void MainWindow::onCallState(int state, const QString &stateText) {
         break;
 
     case PJSIP_INV_STATE_CONFIRMED:
+        if (m_incomingNotification) {
+            m_incomingNotification->close();
+            m_incomingNotification = nullptr;
+        }
         m_callWidget->setStateText("Connected");
         m_callWidget->showIncomingControls(false);
         m_callWidget->startDurationTimer();
         break;
 
     case PJSIP_INV_STATE_DISCONNECTED:
+        if (m_incomingNotification) {
+            m_incomingNotification->close();
+            m_incomingNotification = nullptr;
+        }
         m_callWidget->stopDurationTimer();
         m_stack->setCurrentIndex(0);
         break;
@@ -268,6 +331,26 @@ void MainWindow::onIncomingCall(const QString &uri, const QString &name) {
 
     raise();
     activateWindow();
+
+    m_incomingNotification = new KNotification("incomingCall");
+    m_incomingNotification->setTitle("Incoming Call");
+    m_incomingNotification->setText(name.isEmpty() ? uri : name);
+    m_incomingNotification->setUrgency(KNotification::CriticalUrgency);
+
+    auto *acceptAction = m_incomingNotification->addAction("Accept");
+    connect(acceptAction, &KNotificationAction::activated, this, [this]() {
+        m_sip->acceptCall();
+        show();
+        raise();
+        activateWindow();
+    });
+
+    auto *declineAction = m_incomingNotification->addAction("Decline");
+    connect(declineAction, &KNotificationAction::activated, this, [this]() {
+        m_sip->hangupCall();
+    });
+
+    m_incomingNotification->sendEvent();
 }
 
 void MainWindow::onCallRequested(const QString &number) {

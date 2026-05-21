@@ -11,6 +11,7 @@ set(CMAKE_AUTORCC ON)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui)
 find_package(PkgConfig REQUIRED)
 find_package(Qt6Keychain REQUIRED)
+find_package(KF6Notifications REQUIRED)
 
 # pjproject ships .pc files on red hat distributions
 pkg_check_modules(PJSIP REQUIRED IMPORTED_TARGET libpjproject)
@@ -52,9 +53,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Gui
     PkgConfig::PJSIP
     qt6keychain
+    KF6::Notifications
 )
 
 # install
 install(TARGETS ${PROJECT_NAME} DESTINATION bin)
 install(FILES sipcolon3.desktop DESTINATION share/applications)
 install(FILES icons/sipcolon3.png DESTINATION share/icons/hicolor/256x256/apps RENAME sipcolon3.png)
+install(FILES sipcolon3.notifyrc DESTINATION share/knotifications6)
