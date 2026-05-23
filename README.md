@@ -8,7 +8,7 @@ because I hate how every other client looks and behaves
 ## Install dependencies (Red Hat)
 
 ```bash
-sudo dnf install qt6-qtbase-devel pjproject-devel qtkeychain-qt6-devel kf6-knotifications-devel cmake gcc-c++ pkg-config
+sudo dnf install qt6-qtbase-devel pjproject-devel qtkeychain-qt6-devel qt6-qtmultimedia-devel kf6-knotifications-devel cmake gcc-c++ pkg-config
 ```
 > [!NOTE]
 > If you get `PJMEDIA_EAUD_NODEFDEV` (no audio device found) when making calls,

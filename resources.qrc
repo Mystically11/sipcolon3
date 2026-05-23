@@ -2,5 +2,6 @@
     <qresource prefix="/">
         <file>icons/sipcolon3.png</file>
         <file>icons/sipcolon3-full.png</file>
+        <file>sounds/ringtone.wav</file>
     </qresource>
 </RCC>

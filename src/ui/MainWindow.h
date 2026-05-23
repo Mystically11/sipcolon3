@@ -3,6 +3,7 @@
 #include <KNotification>
 #include <QComboBox>
 #include <QMainWindow>
+#include <QSoundEffect>
 #include <QStackedWidget>
 #include <QSystemTrayIcon>
 #include <QLabel>
@@ -30,11 +31,13 @@ private:
     void setupMenu();
     void setupTray();
     void autoRegister();
+    void loadRingtone();
 
     SipManager *m_sip;
 
     QSystemTrayIcon *m_tray;
     KNotification *m_incomingNotification = nullptr;
+    QSoundEffect *m_ringtone;
 
     QStackedWidget *m_stack;
     DialPad *m_dialPad;

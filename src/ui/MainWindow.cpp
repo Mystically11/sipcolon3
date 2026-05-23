@@ -1,8 +1,9 @@
-#include "MainWindow.h"
 #include "AccountDialog.h"
-#include "DialPad.h"
-#include "CallWidget.h"
 #include "AccountListDialog.h"
+#include "CallWidget.h"
+#include "DialPad.h"
+#include "MainWindow.h"
+#include "RingtoneDialog.h"
 #include "../core/SipManager.h"
 
 #include <qt6keychain/keychain.h>
@@ -16,6 +17,8 @@
 #include <QMessageBox>
 #include <QSettings>
 #include <QToolBar>
+#include <QFileDialog>
+#include <QDir>
 
 #include <pjsip/sip_types.h>
 
@@ -109,6 +112,14 @@ void MainWindow::setupMenu() {
     acctAction->setShortcut(QKeySequence("Ctrl+,"));
     connect(acctAction, &QAction::triggered, this, &MainWindow::showAccountList);
 
+    auto *ringtoneAction = file->addAction("&Ringtone...");
+    connect(ringtoneAction, &QAction::triggered, this, [this]() {
+        RingtoneDialog dlg(this);
+        if (dlg.exec() == QDialog::Accepted) {
+            loadRingtone();
+        }
+    });
+
     file->addSeparator();
 
     auto *quit = file->addAction("&Quit");
@@ -192,6 +203,22 @@ void MainWindow::setupTray() {
             }
         }
     });
+
+    m_ringtone = new QSoundEffect(this);
+    m_ringtone->setLoopCount(QSoundEffect::Infinite);
+    m_ringtone->setVolume(0.8);
+    loadRingtone();
+}
+
+void MainWindow::loadRingtone() {
+    QSettings s;
+    QString path = s.value("ringtone/path").toString();
+
+    if (path.isEmpty() || !QFile::exists(path)) {
+        m_ringtone->setSource(QUrl("qrc:/sounds/ringtone.wav"));
+    } else {
+        m_ringtone->setSource(QUrl::fromLocalFile(path));
+    }
 }
 
 void MainWindow::showAccountList() {
@@ -303,6 +330,7 @@ void MainWindow::onCallState(int state, const QString &stateText) {
             m_incomingNotification->close();
             m_incomingNotification = nullptr;
         }
+        m_ringtone->stop();
         m_callWidget->setStateText("Connected");
         m_callWidget->showIncomingControls(false);
         m_callWidget->startDurationTimer();
@@ -313,6 +341,7 @@ void MainWindow::onCallState(int state, const QString &stateText) {
             m_incomingNotification->close();
             m_incomingNotification = nullptr;
         }
+        m_ringtone->stop();
         m_callWidget->stopDurationTimer();
         m_stack->setCurrentIndex(0);
         break;
@@ -351,6 +380,7 @@ void MainWindow::onIncomingCall(const QString &uri, const QString &name) {
     });
 
     m_incomingNotification->sendEvent();
+    m_ringtone->play();
 }
 
 void MainWindow::onCallRequested(const QString &number) {

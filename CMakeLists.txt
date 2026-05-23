@@ -8,7 +8,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 # dependencies
-find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Multimedia)
 find_package(PkgConfig REQUIRED)
 find_package(Qt6Keychain REQUIRED)
 find_package(KF6Notifications REQUIRED)
@@ -36,6 +36,8 @@ set(SOURCES
     src/ui/AccountDialog.h
     src/ui/AccountListDialog.cpp
     src/ui/AccountListDialog.h
+    src/ui/RingtoneDialog.cpp
+    src/ui/RingtoneDialog.h
 )
 
 qt6_add_resources(RESOURCES resources.qrc)
@@ -51,6 +53,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Widgets
     Qt6::Core
     Qt6::Gui
+    Qt6::Multimedia
     PkgConfig::PJSIP
     qt6keychain
     KF6::Notifications
