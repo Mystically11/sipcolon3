@@ -43,10 +43,11 @@ cmake --build build -j$(nproc)
 - [x] Keyring integration so passwords dont have to be stored in plain text
 - [x] Multiple account support
 - [x] System tray and desktop notifications for incoming calls
-- [ ] Call history panel
+- [x] Call history panel
 - [ ] Contact list / speed dial
 - [ ] Audio device selector (through AudDevManager)
 - [ ] SRTP/ZRTP encryption toggle (maybe)
+- [ ] Call waiting
 
 ## License
 

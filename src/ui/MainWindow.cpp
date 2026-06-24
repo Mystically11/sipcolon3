@@ -1,6 +1,7 @@
 #include "AccountDialog.h"
 #include "AccountListDialog.h"
 #include "CallWidget.h"
+#include "CallHistoryWidget.h"
 #include "DialPad.h"
 #include "MainWindow.h"
 #include "RingtoneDialog.h"
@@ -26,6 +27,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     m_sip = new SipManager(this);
+    m_callHistory = new CallHistory(this);
 
     setupUi();
     setupMenu();
@@ -65,9 +67,14 @@ void MainWindow::setupUi() {
 
     m_dialPad = new DialPad(this);
     m_callWidget = new CallWidget(this);
-
+    m_historyWidget = new CallHistoryWidget(m_callHistory, this);
+    
     m_stack->addWidget(m_dialPad);
     m_stack->addWidget(m_callWidget);
+    m_stack->addWidget(m_historyWidget);
+    
+    connect(m_historyWidget, &CallHistoryWidget::callRequested,
+        this, &MainWindow::onCallRequested);
 
     auto *toolbar = addToolBar("Accounts");
     toolbar->setMovable(false);
@@ -76,14 +83,30 @@ void MainWindow::setupUi() {
     m_accountCombo->setToolTip("Active account");
     toolbar->addWidget(m_accountCombo);
 
+    m_historyBtn = new QPushButton(this);
+    m_historyBtn->setIcon(QIcon::fromTheme("shallow-history"));
+    m_historyBtn->setToolTip("Call History");
+    m_historyBtn->setCheckable(true);
+    toolbar->addWidget(m_historyBtn);
+
+    connect(m_historyBtn, &QPushButton::clicked, this, [this](bool checked) {
+        if (checked) {
+            m_historyWidget->refresh();
+            m_stack->setCurrentIndex(2);
+        } else {
+            m_stack->setCurrentIndex(0);
+        }
+    });
+
     m_accountWarning = new QLabel(this);
     m_accountWarning->setPixmap(QIcon::fromTheme("dialog-warning").pixmap(16, 16));
     m_accountWarning->setToolTip("Account registration failed");
     m_accountWarning->hide();
     toolbar->addWidget(m_accountWarning);
 
-    connect(m_accountCombo, &QComboBox::currentTextChanged,
-            this, [this](const QString &id) {
+    connect(m_accountCombo, &QComboBox::activated,
+            this, [this](int) {
+        const QString id = m_accountCombo->currentText();
         m_sip->setActiveAccount(id);
         QSettings s;
         s.setValue("activeAccount", id);
@@ -227,20 +250,13 @@ void MainWindow::showAccountList() {
     connect(&dlg, &AccountListDialog::accountAdded,
             this, [this](const AccountInfo &info, const QString &password) {
         m_sip->addAccount(info, password);
-        m_accountCombo->clear();
-        for (const auto &id : m_sip->accountIds()) {
-            m_accountCombo->addItem(id);
-        }
-        m_accountCombo->setCurrentText(m_sip->activeAccountId());
+        refreshAccountCombo();
     });
 
     connect(&dlg, &AccountListDialog::accountRemoved,
             this, [this](const QString &id) {
         m_sip->removeAccount(id);
-        m_accountCombo->clear();
-        for (const auto &aid : m_sip->accountIds()) {
-            m_accountCombo->addItem(aid);
-        }
+        refreshAccountCombo();
     });
 
     dlg.loadAccounts();
@@ -269,10 +285,14 @@ void MainWindow::autoRegister() {
         readJob->setKey("password/" + info.id);
         connect(readJob, &QKeychain::ReadPasswordJob::finished, this, [=]() {
             m_sip->addAccount(info, readJob->textData());
-            m_accountCombo->addItem(info.id);
-            if (!lastActive.isEmpty()) {
-                m_accountCombo->setCurrentText(lastActive);
+            {
+                QSignalBlocker blocker(m_accountCombo);
+                m_accountCombo->addItem(info.id);
+                if (!lastActive.isEmpty())
+                    m_accountCombo->setCurrentText(lastActive);
             }
+            if (!lastActive.isEmpty())
+                m_sip->setActiveAccount(lastActive);
             readJob->deleteLater();
         });
         readJob->start();
@@ -313,6 +333,12 @@ void MainWindow::onCallState(int state, const QString &stateText) {
 
     switch (state) {
     case PJSIP_INV_STATE_CALLING:
+        m_activeCall = CallRecord();
+        m_activeCall.remoteUri = m_dialPad->currentNumber();
+        m_activeCall.direction = "outgoing";
+        m_activeCall.accountId = m_sip->activeAccountId();
+        m_activeCall.timestamp = QDateTime::currentDateTime();
+        break;
     case PJSIP_INV_STATE_EARLY:
         m_callWidget->setCallerInfo("", m_dialPad->currentNumber());
         m_callWidget->setStateText("Early media");
@@ -326,6 +352,7 @@ void MainWindow::onCallState(int state, const QString &stateText) {
         break;
 
     case PJSIP_INV_STATE_CONFIRMED:
+        m_activeCall.result = "answered";
         if (m_incomingNotification) {
             m_incomingNotification->close();
             m_incomingNotification = nullptr;
@@ -337,13 +364,28 @@ void MainWindow::onCallState(int state, const QString &stateText) {
         break;
 
     case PJSIP_INV_STATE_DISCONNECTED:
+        if (m_activeCall.result.isEmpty()) {
+            m_activeCall.result = (m_activeCall.direction == "incoming") ? "missed" : "cancelled";
+        }
+        if (m_activeCall.result == "answered") {
+            m_activeCall.durationSecs = m_callWidget->elapsed();
+        }
+        m_callHistory->addRecord(m_activeCall);
+        m_activeCall = CallRecord();
         if (m_incomingNotification) {
             m_incomingNotification->close();
             m_incomingNotification = nullptr;
         }
         m_ringtone->stop();
         m_callWidget->stopDurationTimer();
-        m_stack->setCurrentIndex(0);
+        if (m_calledFromHistory) {
+            m_calledFromHistory = false;
+            m_historyWidget->refresh();
+            m_historyBtn->setChecked(true);
+            m_stack->setCurrentIndex(2);
+        } else {
+            m_stack->setCurrentIndex(0);
+        }
         break;
 
     default:
@@ -352,6 +394,12 @@ void MainWindow::onCallState(int state, const QString &stateText) {
 }
 
 void MainWindow::onIncomingCall(const QString &uri, const QString &name) {
+    m_activeCall = CallRecord();
+    m_activeCall.remoteUri = uri;
+    m_activeCall.remoteName = name;
+    m_activeCall.direction = "incoming";
+    m_activeCall.accountId = m_sip->activeAccountId();
+    m_activeCall.timestamp = QDateTime::currentDateTime();
     m_callWidget->setCallerInfo(name, uri);
     m_callWidget->setStateText("Incoming call");
     m_callWidget->showIncomingControls(true);
@@ -390,12 +438,15 @@ void MainWindow::onCallRequested(const QString &number) {
         return;
     }
     if (m_sip->isInCall()) return;
+    m_calledFromHistory = m_historyBtn->isChecked();
+    m_historyBtn->setChecked(false);
     m_sip->makeCall(number);
 }
 
 // ===== MISC =====
 
 void MainWindow::refreshAccountCombo() {
+    QSignalBlocker blocker(m_accountCombo);
     m_accountCombo->clear();
     for (const auto &id : m_sip->accountIds()) {
         QIcon icon = m_sip->isRegistered(id)

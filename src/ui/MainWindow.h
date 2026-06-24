@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../core/CallHistory.h"
+
 #include <KNotification>
 #include <QComboBox>
 #include <QMainWindow>
@@ -11,6 +13,8 @@
 class SipManager;
 class DialPad;
 class CallWidget;
+class CallHistoryWidget;
+class QPushButton;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -47,6 +51,12 @@ private:
     QLabel *m_statusLabel;
     QComboBox *m_accountCombo;
     QLabel *m_accountWarning;
+
+    QPushButton *m_historyBtn;
+    CallHistory *m_callHistory;
+    CallHistoryWidget *m_historyWidget;
+    CallRecord m_activeCall;
+    bool m_calledFromHistory = false;
 
 protected:
     void closeEvent(QCloseEvent *event) override;

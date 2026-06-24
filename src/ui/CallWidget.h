@@ -12,6 +12,7 @@ class CallWidget : public QWidget {
 
 public:
     explicit CallWidget(QWidget *parent = nullptr);
+    int elapsed() const { return m_elapsed.isValid() ? m_elapsed.elapsed() / 1000 : 0; }
 
     void setCallerInfo(const QString &name, const QString &uri);
     void setStateText(const QString &text);

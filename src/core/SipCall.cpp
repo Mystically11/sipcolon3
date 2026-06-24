@@ -21,6 +21,12 @@ void SipCall::onCallState(pj::OnCallStateParam &prm) {
 
     try {
         pj::CallInfo ci = getInfo();
+
+        if (ci.state == PJSIP_INV_STATE_DISCONNECTED && m_mgr->m_currentCall != this) {
+            delete this;
+            return;
+        }
+
         int state = ci.state;
         QString stateText = QString::fromStdString(ci.stateText);
 
@@ -29,7 +35,6 @@ void SipCall::onCallState(pj::OnCallStateParam &prm) {
 
         emit m_mgr->callState(state, stateText);
 
-        // more cleaning up after call disconnect
         if (ci.state == PJSIP_INV_STATE_DISCONNECTED) {
             delete this;
         }

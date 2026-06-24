@@ -71,7 +71,7 @@ void SipManager::addAccount(const AccountInfo &info, const QString &password) {
         acfg.natConfig.sipStunUse = PJSUA_STUN_USE_DEFAULT;
         acfg.natConfig.mediaStunUse = PJSUA_STUN_USE_DEFAULT;
 
-        auto *account = new SipAccount(this, info.id);
+        auto *account = new SipAccount(this, info.id, info.transport.toLower());
         account->create(acfg);
         m_accounts.insert(info.id, account);
 
@@ -139,7 +139,7 @@ void SipManager::makeCall(const QString &uri) {
             auto accountUri = QString::fromStdString(info.uri);
             auto atIdx = accountUri.indexOf('@');
             auto domain = accountUri.mid(atIdx + 1).remove('>');
-            sipUri = QString("sip:%1@%2").arg(uri, domain);
+            sipUri = QString("sip:%1@%2;transport=%3").arg(uri, domain, acc->transport());
         }
 
         call->makeCall(sipUri.toStdString(), prm);

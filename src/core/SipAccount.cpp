@@ -4,10 +4,11 @@
 
 #include <QDebug>
 
-SipAccount::SipAccount(SipManager *mgr, const QString &accountId)
+SipAccount::SipAccount(SipManager *mgr, const QString &accountId, const QString &transport)
     : pj::Account()
     , m_mgr(mgr)
     , m_accountId(accountId)
+    , m_transport(transport)
 {
 }
 
@@ -27,6 +28,13 @@ void SipAccount::onRegState(pj::OnRegStateParam &prm) {
 void SipAccount::onIncomingCall(pj::OnIncomingCallParam &prm) {
     auto *call = new SipCall(*this, m_mgr, prm.callId);
 
+    if (m_mgr->isInCall()) {
+        pj::CallOpParam busy;
+        busy.statusCode = PJSIP_SC_BUSY_HERE;
+        call->hangup(busy);
+        return;
+    }
+
     pj::CallInfo ci = call->getInfo();
     QString remoteUri = QString::fromStdString(ci.remoteUri);
     QString displayName;
@@ -36,6 +44,11 @@ void SipAccount::onIncomingCall(pj::OnIncomingCallParam &prm) {
         if (end != std::string::npos)
             displayName = QString::fromStdString(ci.remoteUri.substr(start, end - start));
     }
+
+    int lt = remoteUri.indexOf('<');
+    int gt = remoteUri.indexOf('>');
+    if (lt != -1 && gt > lt)
+        remoteUri = remoteUri.mid(lt + 1, gt - lt - 1);
 
     m_mgr->setCurrentCall(call);
 
