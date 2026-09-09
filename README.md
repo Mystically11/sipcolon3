@@ -44,6 +44,7 @@ cmake --build build -j$(nproc)
 - [x] Multiple account support
 - [x] System tray and desktop notifications for incoming calls
 - [x] Call history panel
+- [ ] Add catches for call failing
 - [ ] Contact list / speed dial
 - [ ] Audio device selector (through AudDevManager)
 - [ ] SRTP/ZRTP encryption toggle (maybe)
@@ -51,4 +52,4 @@ cmake --build build -j$(nproc)
 
 ## License
 
-GPL-2.0
+GPL-3.0
