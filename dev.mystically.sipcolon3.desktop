@@ -1,7 +1,8 @@
 [Desktop Entry]
 Name=sip:3
 Exec=sipcolon3
-Icon=sipcolon3
+Icon=dev.mystically.sipcolon3
 Type=Application
 Categories=Network;Telephony;
-Comment=SIP client :3
+Comment=A SIP (:3) client
+StartupWMClass=sipcolon3

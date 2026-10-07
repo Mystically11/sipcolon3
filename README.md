@@ -1,11 +1,29 @@
 # sip:3 (sipcolon3)
 
-A minimal SIP client written in Qt
+A SIP (:3) client
 
 ### Why make this?
 because I hate how every other client looks and behaves
 
-## Install dependencies (Red Hat)
+## Install
+
+Download the `.flatpak` from the latest release in the [releases](https://github.com/Mystically11/sipcolon3/releases) page, then run the following command in the folder you downloaded it to:
+
+```bash
+flatpak install ./dev.mystically.sipcolon3.flatpak
+```
+
+After that, open the app via an application launcher or by running:
+```bash
+flatpak run dev.mystically.sipcolon3
+```
+
+---
+
+
+## Building from source
+
+### Install dependencies (Red Hat)
 
 ```bash
 sudo dnf install qt6-qtbase-devel pjproject-devel qtkeychain-qt6-devel qt6-qtmultimedia-devel kf6-knotifications-devel cmake gcc-c++ pkg-config
@@ -24,14 +42,14 @@ sudo make install
 sudo ldconfig
 ```
 
-## Build
+### Build
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
 ```
 
-## Run
+### Run
 
 ```bash
 ./build/sipcolon3

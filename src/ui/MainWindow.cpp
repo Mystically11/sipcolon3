@@ -33,7 +33,6 @@ MainWindow::MainWindow(QWidget *parent)
     setupMenu();
     setupTray();
 
-    // signal routing (use Qt::QueuedConnection thread safety something something booo)
     connect(m_sip, &SipManager::registrationState,
             this, &MainWindow::onRegistrationState, Qt::QueuedConnection);
     connect(m_sip, &SipManager::callState,
@@ -173,7 +172,7 @@ void MainWindow::setupMenu() {
             "<p>Made by <a href='https://hello.mystically.dev'>Mystically</a></p>"
             "<p>App icon by <a href='https://toastito.co.uk'>Toastito</a></p>"
             "<p>Source: <a href='https://forge.mystically.dev/mystically/sipcolon3'>forge.mystically.dev</a></p>"
-            "<p>License: GPL-2.0</p>"
+            "<p>License: GPL-3.0</p>"
             "<p>♡</p>"
             "</center>"
         , dlg);

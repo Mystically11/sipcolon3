@@ -1,2 +1,6 @@
 build/
 pjproject/
+.flatpak-builder/
+flatpak-build/
+repo/
+*.flatpak

@@ -2,10 +2,6 @@
 
 #include <QString>
 
-/**
- * holds everything needed to identify and connect a sip account
- * everything is stored in qsettings, other than the password which goes in the keychain yay #secure
- */
 struct AccountInfo {
     QString id;
     QString username;

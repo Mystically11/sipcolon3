@@ -65,7 +65,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 # install
+set(APP_ID dev.mystically.sipcolon3)
+
 install(TARGETS ${PROJECT_NAME} DESTINATION bin)
-install(FILES sipcolon3.desktop DESTINATION share/applications)
-install(FILES icons/sipcolon3.png DESTINATION share/icons/hicolor/256x256/apps RENAME sipcolon3.png)
+install(FILES ${APP_ID}.desktop DESTINATION share/applications)
+install(FILES icons/sipcolon3-512.png
+        DESTINATION share/icons/hicolor/512x512/apps RENAME ${APP_ID}.png)
+install(FILES ${APP_ID}.metainfo.xml DESTINATION share/metainfo)
 install(FILES sipcolon3.notifyrc DESTINATION share/knotifications6)
