@@ -12,15 +12,15 @@ SipManager::SipManager(QObject *parent)
 
         pj::EpConfig epCfg;
 
-        // initiate worker thread
         epCfg.uaConfig.threadCnt = 1;
         epCfg.uaConfig.mainThreadOnly = false;
 
-        // log config (use 3 normally, 5 if shit goes wrong for debugging)
         epCfg.logConfig.level = 3;
         epCfg.logConfig.consoleLevel = 3;
 
         m_endpoint.libInit(epCfg);
+
+        pjsip_cfg()->endpt.disable_tcp_switch = PJ_TRUE;
 
         m_endpoint.libStart();
         qDebug() << "[SipManager] PJSIP started";
