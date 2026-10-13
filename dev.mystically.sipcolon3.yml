@@ -62,3 +62,6 @@ modules:
         skip:
           - build
           - .flatpak-builder
+          - flatpak-build
+          - repo
+          - dev.mystically.sipcolon3.flatpak

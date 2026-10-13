@@ -19,7 +19,7 @@ flatpak-install:
 	flatpak-builder --user --force-clean --install flatpak-build $(APP_ID).yml
 
 flatpak-bundle: flatpak
-	flatpak build-bundle repo $(APP_ID).flatpak $(APP_ID)
+	flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo repo $(APP_ID).flatpak $(APP_ID)
 
 flatpak-clean:
 	rm -rf .flatpak-builder flatpak-build repo $(APP_ID).flatpak

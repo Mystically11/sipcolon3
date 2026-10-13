@@ -124,7 +124,11 @@ bool SipManager::isRegistered() const {
 
 void SipManager::makeCall(const QString &uri) {
     auto *acc = m_accounts.value(m_activeAccountId, nullptr);
-    if (!acc || m_currentCall) return;
+    if (!acc) {
+        emit callFailed("No account selected", QString());
+        return;
+    }
+    if (m_currentCall) return;
 
     try {
         auto *call = new SipCall(*acc, this);
@@ -147,6 +151,7 @@ void SipManager::makeCall(const QString &uri) {
 
     } catch (pj::Error &err) {
         qWarning() << "[SipManager] makeCall failed:" << QString::fromStdString(err.info());
+        emit callFailed("Couldn't start the call", QString::fromStdString(err.reason));
     }
 }
 

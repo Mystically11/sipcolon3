@@ -42,6 +42,8 @@ set(SOURCES
     src/core/CallHistory.h
     src/ui/CallHistoryWidget.cpp
     src/ui/CallHistoryWidget.h
+    src/ui/ErrorBanner.cpp
+    src/ui/ErrorBanner.h
 )
 
 qt6_add_resources(RESOURCES resources.qrc)

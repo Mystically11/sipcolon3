@@ -58,6 +58,8 @@ void CallHistoryWidget::refresh() {
             resultText = "Missed";
         } else if (r.result == "declined") {
             resultText = "Declined";
+        } else if (r.result == "failed") {
+            resultText = "Failed";
         } else {
             int m = r.durationSecs / 60;
             int s = r.durationSecs % 60;

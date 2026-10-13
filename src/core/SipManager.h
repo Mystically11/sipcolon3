@@ -48,6 +48,7 @@ signals:
     // emitted from PJSIP thread, use Qt::QueuedConnection
     void registrationState(const QString &accountId, bool registered, int code, const QString &reason);
     void callState(int state, const QString &stateText);
+    void callFailed(const QString &title, const QString &detail);
     void incomingCall(const QString &callerUri, const QString &callerName);
 
 private:

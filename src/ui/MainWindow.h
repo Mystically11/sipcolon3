@@ -14,6 +14,7 @@ class SipManager;
 class DialPad;
 class CallWidget;
 class CallHistoryWidget;
+class ErrorBanner;
 class QPushButton;
 
 class MainWindow : public QMainWindow {
@@ -26,6 +27,7 @@ private slots:
     void showAccountList();
     void onRegistrationState(const QString &accountId, bool registered, int code, const QString &reason);
     void onCallState(int state, const QString &stateText);
+    void onCallFailed(const QString &title, const QString &detail);
     void onIncomingCall(const QString &uri, const QString &name);
     void onCallRequested(const QString &number);
     void refreshAccountCombo();
@@ -46,6 +48,7 @@ private:
     QStackedWidget *m_stack;
     DialPad *m_dialPad;
     CallWidget *m_callWidget;
+    ErrorBanner *m_errorBanner;
     
     QLabel *m_accountLabel;
     QLabel *m_statusLabel;

@@ -3,6 +3,7 @@
 #include "CallWidget.h"
 #include "CallHistoryWidget.h"
 #include "DialPad.h"
+#include "ErrorBanner.h"
 #include "MainWindow.h"
 #include "RingtoneDialog.h"
 #include "../core/SipManager.h"
@@ -37,6 +38,8 @@ MainWindow::MainWindow(QWidget *parent)
             this, &MainWindow::onRegistrationState, Qt::QueuedConnection);
     connect(m_sip, &SipManager::callState,
             this, &MainWindow::onCallState, Qt::QueuedConnection);
+    connect(m_sip, &SipManager::callFailed,
+            this, &MainWindow::onCallFailed, Qt::QueuedConnection);
     connect(m_sip, &SipManager::incomingCall,
             this, &MainWindow::onIncomingCall, Qt::QueuedConnection);
 
@@ -61,8 +64,20 @@ void MainWindow::setupUi() {
     setWindowTitle("sip:3");
     resize(400, 580);
 
-    m_stack = new QStackedWidget(this);
-    setCentralWidget(m_stack);
+    auto *central = new QWidget(this);
+    auto *centralLayout = new QVBoxLayout(central);
+    centralLayout->setContentsMargins(0, 0, 0, 0);
+    centralLayout->setSpacing(0);
+    setCentralWidget(central);
+
+    m_errorBanner = new ErrorBanner(central);
+    auto *bannerWrap = new QHBoxLayout;
+    bannerWrap->setContentsMargins(10, 8, 10, 0);
+    bannerWrap->addWidget(m_errorBanner);
+    centralLayout->addLayout(bannerWrap);
+
+    m_stack = new QStackedWidget(central);
+    centralLayout->addWidget(m_stack, 1);
 
     m_dialPad = new DialPad(this);
     m_callWidget = new CallWidget(this);
@@ -390,6 +405,11 @@ void MainWindow::onCallState(int state, const QString &stateText) {
     default:
         break;
     }
+}
+
+void MainWindow::onCallFailed(const QString &title, const QString &detail) {
+    m_activeCall.result = "failed";
+    m_errorBanner->showMessage(title, detail);
 }
 
 void MainWindow::onIncomingCall(const QString &uri, const QString &name) {
