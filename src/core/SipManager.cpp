@@ -212,6 +212,7 @@ void SipManager::toggleHold() {
         pj::CallOpParam prm(true);
         if (ci.state == PJSIP_INV_STATE_CONFIRMED) {
             if (m_currentCall->isOnHold()) {
+                prm.opt.flag |= PJSUA_CALL_UNHOLD;
                 m_currentCall->reinvite(prm);
                 m_currentCall->setOnHold(false);
             } else {
