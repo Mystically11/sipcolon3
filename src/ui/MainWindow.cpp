@@ -145,11 +145,11 @@ void MainWindow::setupMenu() {
     auto *file = menuBar()->addMenu("&File");
     auto *help = menuBar()->addMenu("&Help");
 
-    auto *acctAction = file->addAction("&Account Settings...");
+    auto *acctAction = file->addAction("&Account Settings…");
     acctAction->setShortcut(QKeySequence("Ctrl+,"));
     connect(acctAction, &QAction::triggered, this, &MainWindow::showAccountList);
 
-    auto *ringtoneAction = file->addAction("&Ringtone...");
+    auto *ringtoneAction = file->addAction("&Ringtone…");
     connect(ringtoneAction, &QAction::triggered, this, [this]() {
         RingtoneDialog dlg(this);
         if (dlg.exec() == QDialog::Accepted) {
@@ -336,7 +336,7 @@ void MainWindow::onRegistrationState(const QString &accountId, bool registered, 
             m_accountWarning->setToolTip("Registration failed: " + reason);
             m_accountWarning->show();
         } else {
-            m_statusLabel->setText("Registering...");
+            m_statusLabel->setText("Registering…");
             m_accountWarning->hide();
         }
     }
@@ -352,17 +352,17 @@ void MainWindow::onCallState(int state, const QString &stateText) {
         m_activeCall.direction = "outgoing";
         m_activeCall.accountId = m_sip->activeAccountId();
         m_activeCall.timestamp = QDateTime::currentDateTime();
-        break;
-    case PJSIP_INV_STATE_EARLY:
         m_callWidget->setCallerInfo("", m_dialPad->currentNumber());
-        m_callWidget->setStateText("Early media");
         m_callWidget->showIncomingControls(false);
         m_callWidget->resetMuteHold();
         m_stack->setCurrentIndex(1);
         break;
+    case PJSIP_INV_STATE_EARLY:
+        m_callWidget->setStateText("Early media");
+        break;
 
     case PJSIP_INV_STATE_CONNECTING:
-        m_callWidget->setStateText("Connecting...");
+        m_callWidget->setStateText("Connecting…");
         break;
 
     case PJSIP_INV_STATE_CONFIRMED:
@@ -425,6 +425,7 @@ void MainWindow::onIncomingCall(const QString &uri, const QString &name) {
     m_callWidget->resetMuteHold();
     m_stack->setCurrentIndex(1);
 
+    show();
     raise();
     activateWindow();
 
