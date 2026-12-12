@@ -22,8 +22,12 @@ public:
     bool isOnHold() const { return m_onHold; }
     void setOnHold(bool h) { m_onHold = h; }
 
+    bool isLocalHangup() const { return m_localHangup; }
+    void setLocalHangup() { m_localHangup = true; }
+
 private:
     SipManager *m_mgr;
     bool m_muted = false;
     bool m_onHold = false;
+    bool m_localHangup = false;
 };

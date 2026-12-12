@@ -1,6 +1,7 @@
 #include "SipManager.h"
 #include "SipAccount.h"
 #include "SipCall.h"
+#include "SipErrors.h"
 
 #include <QDebug>
 
@@ -151,7 +152,8 @@ void SipManager::makeCall(const QString &uri) {
 
     } catch (pj::Error &err) {
         qWarning() << "[SipManager] makeCall failed:" << QString::fromStdString(err.info());
-        emit callFailed("Couldn't start the call", QString::fromStdString(err.reason));
+        auto e = SipErrors::fromPjError(err, "Couldn't start the call");
+        emit callFailed(e.title, e.detail());
     }
 }
 
@@ -169,8 +171,8 @@ void SipManager::acceptCall() {
 void SipManager::hangupCall() {
     if (!m_currentCall) return;
     try {
+        m_currentCall->setLocalHangup();
         pj::CallOpParam prm;
-        prm.statusCode = PJSIP_SC_DECLINE;
         m_currentCall->hangup(prm);
     } catch (pj::Error &err) {
         qWarning() << "[SipManager] hangupCall failed:" << QString::fromStdString(err.info());

@@ -4,3 +4,4 @@ pjproject/
 flatpak-build/
 repo/
 *.flatpak
+.vscode/

@@ -6,6 +6,7 @@
 #include "ErrorBanner.h"
 #include "MainWindow.h"
 #include "RingtoneDialog.h"
+#include "../core/SipErrors.h"
 #include "../core/SipManager.h"
 
 #include <qt6keychain/keychain.h>
@@ -71,10 +72,7 @@ void MainWindow::setupUi() {
     setCentralWidget(central);
 
     m_errorBanner = new ErrorBanner(central);
-    auto *bannerWrap = new QHBoxLayout;
-    bannerWrap->setContentsMargins(10, 8, 10, 0);
-    bannerWrap->addWidget(m_errorBanner);
-    centralLayout->addLayout(bannerWrap);
+    centralLayout->addWidget(m_errorBanner);
 
     m_stack = new QStackedWidget(central);
     centralLayout->addWidget(m_stack, 1);
@@ -330,13 +328,17 @@ void MainWindow::onRegistrationState(const QString &accountId, bool registered, 
         m_accountLabel->setText(accountId);
         if (registered) {
             m_statusLabel->setText("Registered");
+            m_statusLabel->setToolTip(QString());
             m_accountWarning->hide();
         } else if (code >= 400) {
-            m_statusLabel->setText("Failed: " + reason);
-            m_accountWarning->setToolTip("Registration failed: " + reason);
+            auto e = SipErrors::registrationFailure(code, reason);
+            m_statusLabel->setText(e.title);
+            m_statusLabel->setToolTip(e.detail());
+            m_accountWarning->setToolTip(e.title + "\n" + e.detail());
             m_accountWarning->show();
         } else {
             m_statusLabel->setText("Registering…");
+            m_statusLabel->setToolTip(QString());
             m_accountWarning->hide();
         }
     }

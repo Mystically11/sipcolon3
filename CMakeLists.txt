@@ -26,6 +26,8 @@ set(SOURCES
     src/core/SipAccount.h
     src/core/SipCall.cpp
     src/core/SipCall.h
+    src/core/SipErrors.cpp
+    src/core/SipErrors.h
     src/ui/MainWindow.cpp
     src/ui/MainWindow.h
     src/ui/DialPad.cpp

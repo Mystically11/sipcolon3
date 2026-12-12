@@ -15,8 +15,8 @@ ErrorBanner::ErrorBanner(QWidget *parent)
     setStyleSheet(
         "#ErrorBanner {"
         "  background: rgba(218, 68, 83, 0.15);"
-        "  border: 1px solid rgba(218, 68, 83, 0.45);"
-        "  border-radius: 8px;"
+        "  border: none;"
+        "  border-bottom: 1px solid rgba(218, 68, 83, 0.45);"
         "}");
 
     auto *icon = new QLabel(this);
