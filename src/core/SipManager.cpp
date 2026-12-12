@@ -5,6 +5,12 @@
 
 #include <QDebug>
 
+static QString transportParam(const QString &transport) {
+    QString t = transport.toLower();
+    if (t.isEmpty() || t == "udp") return QString();
+    return ";transport=" + t;
+}
+
 SipManager::SipManager(QObject *parent)
     : QObject(parent)
 {
@@ -25,6 +31,12 @@ SipManager::SipManager(QObject *parent)
 
         m_endpoint.libStart();
         qDebug() << "[SipManager] PJSIP started";
+
+        for (const char *codec : {"speex", "iLBC", "GSM"}) {
+            try {
+                m_endpoint.codecSetPriority(codec, 0);
+            } catch (pj::Error &) {}
+        }
 
     } catch (pj::Error &err) {
         qCritical() << "[SipManager] Init failed:" << QString::fromStdString(err.info());
@@ -62,7 +74,7 @@ void SipManager::addAccount(const AccountInfo &info, const QString &password) {
         pj::AccountConfig acfg;
         acfg.idUri = QString("sip:%1@%2").arg(info.username, info.domain).toStdString();
         acfg.regConfig.registrarUri =
-            QString("sip:%1;transport=%2").arg(info.domain, info.transport.toLower()).toStdString();
+            (QString("sip:%1").arg(info.domain) + transportParam(info.transport)).toStdString();
 
         pj::AuthCredInfo cred("digest", "*",
                               info.username.toStdString(), 0,
@@ -144,7 +156,7 @@ void SipManager::makeCall(const QString &uri) {
             auto accountUri = QString::fromStdString(info.uri);
             auto atIdx = accountUri.indexOf('@');
             auto domain = accountUri.mid(atIdx + 1).remove('>');
-            sipUri = QString("sip:%1@%2;transport=%3").arg(uri, domain, acc->transport());
+            sipUri = QString("sip:%1@%2").arg(uri, domain) + transportParam(acc->transport());
         }
 
         call->makeCall(sipUri.toStdString(), prm);
