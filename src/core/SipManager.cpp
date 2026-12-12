@@ -45,11 +45,11 @@ SipManager::SipManager(QObject *parent)
 
 SipManager::~SipManager() {
     // unregister and shutdown
-    qDeleteAll(m_accounts);
-    m_accounts.clear();
     try {
         m_endpoint.libDestroy();
     } catch (...) {}
+    qDeleteAll(m_accounts);
+    m_accounts.clear();
 }
 
 // ===== ACCOUNT STUFF =====
