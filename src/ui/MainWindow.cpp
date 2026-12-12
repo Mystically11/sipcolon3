@@ -357,10 +357,11 @@ void MainWindow::onCallState(int state, const QString &stateText) {
         m_callWidget->setCallerInfo("", m_dialPad->currentNumber());
         m_callWidget->showIncomingControls(false);
         m_callWidget->resetMuteHold();
+        m_callWidget->setStateText("Calling…");
         m_stack->setCurrentIndex(1);
         break;
     case PJSIP_INV_STATE_EARLY:
-        m_callWidget->setStateText("Early media");
+        m_callWidget->setStateText(m_activeCall.direction == "incoming" ? "Incoming call" : "Early media");
         break;
 
     case PJSIP_INV_STATE_CONNECTING:

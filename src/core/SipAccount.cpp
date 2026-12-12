@@ -52,6 +52,14 @@ void SipAccount::onIncomingCall(pj::OnIncomingCallParam &prm) {
 
     m_mgr->setCurrentCall(call);
 
+    try {
+        pj::CallOpParam ringing;
+        ringing.statusCode = PJSIP_SC_RINGING;
+        call->answer(ringing);
+    } catch (pj::Error &err) {
+        qWarning() << "[SipAccount] Failed to send 180 Ringing:" << QString::fromStdString(err.info());
+    }
+
     qDebug() << "[SipAccount] Incoming call from" << remoteUri;
     emit m_mgr->incomingCall(remoteUri, displayName);
 }
