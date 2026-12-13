@@ -163,6 +163,15 @@ void MainWindow::setupMenu() {
         applyTrayIcon();
     });
 
+    auto *verboseLogAction = file->addAction("&Verbose SIP Logging");
+    verboseLogAction->setCheckable(true);
+    verboseLogAction->setChecked(QSettings().value("debug/verboseSipLogging", false).toBool());
+    connect(verboseLogAction, &QAction::toggled, this, [this](bool checked) {
+        QSettings().setValue("debug/verboseSipLogging", checked);
+        QMessageBox::information(this, "Verbose SIP Logging",
+            "Restart sip:3 for the logging change to take effect.");
+    });
+
     file->addSeparator();
 
     auto *quit = file->addAction("&Quit");

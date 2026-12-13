@@ -4,6 +4,7 @@
 #include "SipErrors.h"
 
 #include <QDebug>
+#include <QSettings>
 
 static QString transportParam(const QString &transport) {
     QString t = transport.toLower();
@@ -22,8 +23,12 @@ SipManager::SipManager(QObject *parent)
         epCfg.uaConfig.threadCnt = 1;
         epCfg.uaConfig.mainThreadOnly = false;
 
-        epCfg.logConfig.level = 3;
-        epCfg.logConfig.consoleLevel = 3;
+        bool verbose = QSettings().value("debug/verboseSipLogging", false).toBool();
+        if (qEnvironmentVariableIsSet("SIPCOLON3_VERBOSE_SIP"))
+            verbose = qEnvironmentVariableIntValue("SIPCOLON3_VERBOSE_SIP") != 0;
+        const unsigned logLevel = verbose ? 5 : 3;
+        epCfg.logConfig.level = logLevel;
+        epCfg.logConfig.consoleLevel = logLevel;
 
         m_endpoint.libInit(epCfg);
 
