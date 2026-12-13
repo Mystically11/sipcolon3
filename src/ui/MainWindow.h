@@ -38,6 +38,7 @@ private:
     void setupTray();
     void autoRegister();
     void loadRingtone();
+    void applyTrayIcon();
 
     SipManager *m_sip;
 

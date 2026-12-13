@@ -155,6 +155,14 @@ void MainWindow::setupMenu() {
         }
     });
 
+    auto *monoTrayAction = file->addAction("&Monochrome Tray Icon");
+    monoTrayAction->setCheckable(true);
+    monoTrayAction->setChecked(QSettings().value("tray/monochrome", false).toBool());
+    connect(monoTrayAction, &QAction::toggled, this, [this](bool checked) {
+        QSettings().setValue("tray/monochrome", checked);
+        applyTrayIcon();
+    });
+
     file->addSeparator();
 
     auto *quit = file->addAction("&Quit");
@@ -180,11 +188,11 @@ void MainWindow::setupMenu() {
         auto *text = new QLabel(
             "<center>"
             "<h2>sip:3</h2>"
-            "<p>a minimal SIP client made in Qt</p>"
+            "<p>a SIP (:3) client</p>"
             "<p>Version " APP_VERSION "</p>"
-            "<p>Made by <a href='https://hello.mystically.dev'>Mystically</a></p>"
+            "<p>Made by <a href='https://mystically.dev'>Mystically</a></p>"
             "<p>App icon by <a href='https://toastito.co.uk'>Toastito</a></p>"
-            "<p>Source: <a href='https://forge.mystically.dev/mystically/sipcolon3'>forge.mystically.dev</a></p>"
+            "<p>Source: <a href='https://github.com/mystically11/sipcolon3'>GitHub</a></p>"
             "<p>License: GPL-3.0</p>"
             "<p>♡</p>"
             "</center>"
@@ -200,7 +208,8 @@ void MainWindow::setupMenu() {
 }
 
 void MainWindow::setupTray() {
-    m_tray = new QSystemTrayIcon(QIcon(":/icons/sipcolon3.png"), this);
+    m_tray = new QSystemTrayIcon(this);
+    applyTrayIcon();
     m_tray->setToolTip("sip:3");
 
     auto *trayMenu = new QMenu(this);
@@ -243,6 +252,11 @@ void MainWindow::setupTray() {
     m_ringtone->setLoopCount(QSoundEffect::Infinite);
     m_ringtone->setVolume(0.8);
     loadRingtone();
+}
+
+void MainWindow::applyTrayIcon() {
+    bool mono = QSettings().value("tray/monochrome", false).toBool();
+    m_tray->setIcon(QIcon(mono ? ":/icons/sipcolon3-512-monochrome.png" : ":/icons/sipcolon3.png"));
 }
 
 void MainWindow::loadRingtone() {
