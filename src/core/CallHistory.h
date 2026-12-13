@@ -24,9 +24,9 @@ public:
     explicit CallHistory(QObject *parent = nullptr);
 
     void addRecord(const CallRecord &record);
-    QList<CallRecord> records(int limit = 50) const;
+    QList<CallRecord> records(const QString &accountId, int limit = 50) const;
     void deleteRecord(int id);
-    void clearAll();
+    void clearAll(const QString &accountId);
 
 private:
     void initDb();

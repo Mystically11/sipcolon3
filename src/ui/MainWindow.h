@@ -29,7 +29,7 @@ private slots:
     void onRegistrationState(const QString &accountId, bool registered, int code, const QString &reason);
     void onCallState(int state, const QString &stateText);
     void onCallFailed(const QString &title, const QString &detail);
-    void onIncomingCall(const QString &uri, const QString &name);
+    void onIncomingCall(const QString &accountId, const QString &uri, const QString &name);
     void onCallRequested(const QString &number);
     void refreshAccountCombo();
 

@@ -117,7 +117,7 @@ void MainWindow::setupUi() {
 
     connect(m_historyBtn, &QPushButton::clicked, this, [this](bool checked) {
         if (checked) {
-            m_historyWidget->refresh();
+            m_historyWidget->setAccountId(m_sip->activeAccountId());
             m_stack->setCurrentWidget(m_historyWidget);
         } else {
             showBaseView();
@@ -136,6 +136,7 @@ void MainWindow::setupUi() {
         m_sip->setActiveAccount(id);
         QSettings s;
         s.setValue("activeAccount", id);
+        m_historyWidget->setAccountId(id);
         if (m_sip->isRegistered()) {
             m_accountLabel->setText(id);
             m_statusLabel->setText("Registered");
@@ -322,6 +323,7 @@ void MainWindow::showAccountList() {
             this, [this](const QString &id) {
         m_sip->removeAccount(id);
         refreshAccountCombo();
+        m_historyWidget->setAccountId(m_sip->activeAccountId());
     });
 
     dlg.loadAccounts();
@@ -453,7 +455,7 @@ void MainWindow::onCallState(int state, const QString &stateText) {
         updateCallBanner();
         if (m_calledFromHistory || m_historyBtn->isChecked()) {
             m_calledFromHistory = false;
-            m_historyWidget->refresh();
+            m_historyWidget->setAccountId(m_sip->activeAccountId());
             m_historyBtn->setChecked(true);
             m_stack->setCurrentWidget(m_historyWidget);
         } else {
@@ -471,12 +473,12 @@ void MainWindow::onCallFailed(const QString &title, const QString &detail) {
     m_errorBanner->showMessage(title, detail);
 }
 
-void MainWindow::onIncomingCall(const QString &uri, const QString &name) {
+void MainWindow::onIncomingCall(const QString &accountId, const QString &uri, const QString &name) {
     m_activeCall = CallRecord();
     m_activeCall.remoteUri = uri;
     m_activeCall.remoteName = name;
     m_activeCall.direction = "incoming";
-    m_activeCall.accountId = m_sip->activeAccountId();
+    m_activeCall.accountId = accountId;
     m_activeCall.timestamp = QDateTime::currentDateTime();
     m_callWidget->setCallerInfo(name, uri);
     m_callWidget->setStateText("Incoming call");

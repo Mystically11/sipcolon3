@@ -34,9 +34,9 @@ void CallHistoryWidget::setupUi() {
     m_clearBtn = new QPushButton("Clear History", this);
     connect(m_clearBtn, &QPushButton::clicked, this, [this]() {
         auto result = QMessageBox::question(this, "Clear History",
-            "Delete all call history?");
+            QString("Delete all call history for %1?").arg(m_accountId));
         if (result == QMessageBox::Yes) {
-            m_history->clearAll();
+            m_history->clearAll(m_accountId);
             refresh();
         }
     });
@@ -45,10 +45,15 @@ void CallHistoryWidget::setupUi() {
     layout->addLayout(bottomRow);
 }
 
+void CallHistoryWidget::setAccountId(const QString &accountId) {
+    m_accountId = accountId;
+    refresh();
+}
+
 void CallHistoryWidget::refresh() {
     m_list->clear();
 
-    auto records = m_history->records(100);
+    auto records = m_history->records(m_accountId, 100);
     for (const auto &r : records) {
         QString name = r.remoteName.isEmpty() ? r.remoteUri : r.remoteName;
         QString dirIcon = (r.direction == "incoming") ? "↓" : "↑";

@@ -59,11 +59,12 @@ void CallHistory::addRecord(const CallRecord &record) {
     }
 }
 
-QList<CallRecord> CallHistory::records(int limit) const {
+QList<CallRecord> CallHistory::records(const QString &accountId, int limit) const {
     QList<CallRecord> list;
     QSqlQuery q(m_db);
     q.prepare("SELECT id, remote_uri, remote_name, account_id, direction, result, duration_secs, timestamp "
-              "FROM calls ORDER BY timestamp DESC LIMIT :limit");
+              "FROM calls WHERE account_id = :account ORDER BY timestamp DESC LIMIT :limit");
+    q.bindValue(":account", accountId);
     q.bindValue(":limit", limit);
 
     if (!q.exec()) {
@@ -93,7 +94,9 @@ void CallHistory::deleteRecord(int id) {
     q.exec();
 }
 
-void CallHistory::clearAll() {
+void CallHistory::clearAll(const QString &accountId) {
     QSqlQuery q(m_db);
-    q.exec("DELETE FROM calls");
+    q.prepare("DELETE FROM calls WHERE account_id = :account");
+    q.bindValue(":account", accountId);
+    q.exec();
 }

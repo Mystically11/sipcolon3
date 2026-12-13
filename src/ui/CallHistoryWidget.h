@@ -12,6 +12,7 @@ class CallHistoryWidget : public QWidget {
 public:
     explicit CallHistoryWidget(CallHistory *history, QWidget *parent = nullptr);
 
+    void setAccountId(const QString &accountId);
     void refresh();
 
 signals:
@@ -21,6 +22,7 @@ private:
     void setupUi();
 
     CallHistory *m_history;
+    QString m_accountId;
     QListWidget *m_list;
     QPushButton *m_clearBtn;
 };
