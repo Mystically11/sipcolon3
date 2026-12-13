@@ -6,6 +6,7 @@
 #include <QHBoxLayout>
 #include <QSettings>
 #include <QMessageBox>
+#include <QEventLoop>
 #include <qt6keychain/keychain.h>
 
 AccountListDialog::AccountListDialog(SipManager *sip, QWidget *parent)
@@ -20,7 +21,7 @@ AccountListDialog::AccountListDialog(SipManager *sip, QWidget *parent)
             this, [this](const QString &accountId, bool registered) {
         for (int i = 0; i < m_list->count(); ++i) {
             auto *item = m_list->item(i);
-            if (item->text() == accountId)
+            if (item->data(Qt::UserRole).toString() == accountId)
                 setRegistrationIcon(item, registered);
         }
     }, Qt::QueuedConnection);
@@ -65,8 +66,10 @@ void AccountListDialog::loadAccounts() {
     for (int i = 0; i < count; ++i) {
         s.setArrayIndex(i);
         QString id = s.value("id").toString();
-        auto *item = new QListWidgetItem(id, m_list);
-        item->setData(Qt::UserRole, i);
+        QString name = s.value("displayName").toString();
+        auto *item = new QListWidgetItem(name.isEmpty() ? id : name, m_list);
+        item->setData(Qt::UserRole, id);
+        item->setToolTip(id);
 
         setRegistrationIcon(item, m_sip->isRegistered(id));
     }
@@ -81,6 +84,7 @@ void AccountListDialog::onAdd() {
         info.username = dlg.username();
         info.domain = dlg.domain();
         info.transport = dlg.transport();
+        info.displayName = dlg.displayName();
         info.id = AccountInfo::makeId(info.username, info.domain);
 
         QSettings s;
@@ -93,6 +97,7 @@ void AccountListDialog::onAdd() {
         s.setValue("username", info.username);
         s.setValue("domain", info.domain);
         s.setValue("transport", info.transport);
+        s.setValue("displayName", info.displayName);
         s.endArray();
 
         // save password to keychain
@@ -106,11 +111,22 @@ void AccountListDialog::onAdd() {
     }
 }
 
+static QString readStoredPassword(const QString &id) {
+    QKeychain::ReadPasswordJob job("sipcolon3");
+    job.setAutoDelete(false);
+    job.setKey("password/" + id);
+    QEventLoop loop;
+    QObject::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
+    job.start();
+    loop.exec();
+    return job.textData();
+}
+
 void AccountListDialog::onEdit() {
     auto *item = m_list->currentItem();
     if (!item) return;
 
-    QString id = item->text();
+    QString id = item->data(Qt::UserRole).toString();
 
     QSettings s;
     int count = s.beginReadArray("accounts");
@@ -124,6 +140,7 @@ void AccountListDialog::onEdit() {
             info.username = s.value("username").toString();
             info.domain = s.value("domain").toString();
             info.transport = s.value("transport").toString();
+            info.displayName = s.value("displayName").toString();
             break;
         }
     }
@@ -132,7 +149,7 @@ void AccountListDialog::onEdit() {
     if (idx < 0) return;
 
     AccountDialog dlg(this);
-    dlg.setCredentials(info.username, info.domain, info.transport);
+    dlg.setCredentials(info.displayName, info.username, info.domain, info.transport);
 
     if (dlg.exec() == QDialog::Accepted) {
         QString oldId = info.id;
@@ -140,6 +157,7 @@ void AccountListDialog::onEdit() {
         info.username = dlg.username();
         info.domain = dlg.domain();
         info.transport = dlg.transport();
+        info.displayName = dlg.displayName();
         info.id = AccountInfo::makeId(info.username, info.domain);
 
         s.beginWriteArray("accounts");
@@ -148,20 +166,27 @@ void AccountListDialog::onEdit() {
         s.setValue("username", info.username);
         s.setValue("domain", info.domain);
         s.setValue("transport", info.transport);
+        s.setValue("displayName", info.displayName);
         s.endArray();
 
-        // update password
-        if (!dlg.password().isEmpty()) {
+        QString password = dlg.password();
+        if (password.isEmpty())
+            password = readStoredPassword(oldId);
+
+        if (!dlg.password().isEmpty() || oldId != info.id) {
             auto *writeJob = new QKeychain::WritePasswordJob("sipcolon3", this);
             writeJob->setKey("password/" + info.id);
-            writeJob->setTextData(dlg.password());
+            writeJob->setTextData(password);
             writeJob->start();
         }
 
         if (oldId != info.id) {
+            auto *deleteJob = new QKeychain::DeletePasswordJob("sipcolon3", this);
+            deleteJob->setKey("password/" + oldId);
+            deleteJob->start();
             emit accountRemoved(oldId);
         }
-        emit accountAdded(info, dlg.password());
+        emit accountAdded(info, password);
         loadAccounts();
     }
 }
@@ -170,10 +195,10 @@ void AccountListDialog::onRemove() {
     auto *item = m_list->currentItem();
     if (!item) return;
 
-    QString id = item->text();
+    QString id = item->data(Qt::UserRole).toString();
 
     auto result = QMessageBox::question(this, "Remove Account",
-        QString("Remove account %1?").arg(id));
+        QString("Remove account %1?").arg(item->text()));
     if (result != QMessageBox::Yes) return;
 
     QSettings s;
@@ -187,6 +212,7 @@ void AccountListDialog::onRemove() {
             a.username = s.value("username").toString();
             a.domain = s.value("domain").toString();
             a.transport = s.value("transport").toString();
+            a.displayName = s.value("displayName").toString();
             remaining.append(a);
         }
     }
@@ -199,6 +225,7 @@ void AccountListDialog::onRemove() {
         s.setValue("username", remaining[i].username);
         s.setValue("domain", remaining[i].domain);
         s.setValue("transport", remaining[i].transport);
+        s.setValue("displayName", remaining[i].displayName);
     }
     s.endArray();
 

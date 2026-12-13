@@ -80,7 +80,13 @@ void SipManager::addAccount(const AccountInfo &info, const QString &password) {
         ensureTransport(info.transport);
 
         pj::AccountConfig acfg;
-        acfg.idUri = QString("sip:%1@%2").arg(info.username, info.domain).toStdString();
+        QString idUri = QString("sip:%1@%2").arg(info.username, info.domain);
+        if (!info.displayName.isEmpty()) {
+            QString name = info.displayName;
+            name.replace("\\", "\\\\").replace("\"", "\\\"");
+            idUri = QString("\"%1\" <%2>").arg(name, idUri);
+        }
+        acfg.idUri = idUri.toStdString();
         acfg.regConfig.registrarUri =
             (QString("sip:%1").arg(info.domain) + transportParam(info.transport)).toStdString();
 
@@ -95,6 +101,7 @@ void SipManager::addAccount(const AccountInfo &info, const QString &password) {
         auto *account = new SipAccount(this, info.id, info.transport.toLower());
         account->create(acfg);
         m_accounts.insert(info.id, account);
+        m_accountLabels.insert(info.id, info.label());
 
         // first account becomes active by default
         if (m_activeAccountId.isEmpty()) {
@@ -113,6 +120,7 @@ void SipManager::removeAccount(const QString &id) {
     if (!m_accounts.contains(id)) return;
 
     auto *acc = m_accounts.take(id);
+    m_accountLabels.remove(id);
     acc->shutdown();
     delete acc;
 

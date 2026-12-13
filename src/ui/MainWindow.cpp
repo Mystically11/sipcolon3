@@ -132,18 +132,13 @@ void MainWindow::setupUi() {
 
     connect(m_accountCombo, &QComboBox::activated,
             this, [this](int) {
-        const QString id = m_accountCombo->currentText();
+        const QString id = m_accountCombo->currentData().toString();
         m_sip->setActiveAccount(id);
         QSettings s;
         s.setValue("activeAccount", id);
         m_historyWidget->setAccountId(id);
-        if (m_sip->isRegistered()) {
-            m_accountLabel->setText(id);
-            m_statusLabel->setText("Registered");
-        } else {
-            m_accountLabel->setText(id);
-            m_statusLabel->setText("Not registered");
-        }
+        m_accountLabel->setText(m_sip->accountLabel(id));
+        m_statusLabel->setText(m_sip->isRegistered() ? "Registered" : "Not registered");
     });
 
     m_accountLabel = new QLabel("");
@@ -342,6 +337,7 @@ void MainWindow::autoRegister() {
         info.username = s.value("username").toString();
         info.domain = s.value("domain").toString();
         info.transport = s.value("transport", "UDP").toString();
+        info.displayName = s.value("displayName").toString();
         accounts.append(info);
     }
     s.endArray();
@@ -352,14 +348,9 @@ void MainWindow::autoRegister() {
         readJob->setKey("password/" + info.id);
         connect(readJob, &QKeychain::ReadPasswordJob::finished, this, [=]() {
             m_sip->addAccount(info, readJob->textData());
-            {
-                QSignalBlocker blocker(m_accountCombo);
-                m_accountCombo->addItem(info.id);
-                if (!lastActive.isEmpty())
-                    m_accountCombo->setCurrentText(lastActive);
-            }
             if (!lastActive.isEmpty())
                 m_sip->setActiveAccount(lastActive);
+            refreshAccountCombo();
             readJob->deleteLater();
         });
         readJob->start();
@@ -380,7 +371,7 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 void MainWindow::onRegistrationState(const QString &accountId, bool registered, int code, const QString &reason) {
     refreshAccountCombo();
     if (accountId == m_sip->activeAccountId()) {
-        m_accountLabel->setText(accountId);
+        m_accountLabel->setText(m_sip->accountLabel(accountId));
         if (registered) {
             m_statusLabel->setText("Registered");
             m_statusLabel->setToolTip(QString());
@@ -533,7 +524,8 @@ void MainWindow::refreshAccountCombo() {
         QIcon icon = m_sip->isRegistered(id)
             ? QIcon::fromTheme("dialog-ok")
             : QIcon::fromTheme("dialog-warning");
-        m_accountCombo->addItem(icon, id);
+        m_accountCombo->addItem(icon, m_sip->accountLabel(id), id);
+        m_accountCombo->setItemData(m_accountCombo->count() - 1, id, Qt::ToolTipRole);
     }
-    m_accountCombo->setCurrentText(m_sip->activeAccountId());
+    m_accountCombo->setCurrentIndex(m_accountCombo->findData(m_sip->activeAccountId()));
 }

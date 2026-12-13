@@ -31,6 +31,7 @@ public:
     void setActiveAccount(const QString &id);
     QString activeAccountId() const { return m_activeAccountId; }
     QStringList accountIds() const { return m_accounts.keys(); }
+    QString accountLabel(const QString &id) const { return m_accountLabels.value(id, id); }
     bool isRegistered(const QString &id) const;
     bool isRegistered() const;
 
@@ -54,6 +55,7 @@ signals:
 private:
     pj::Endpoint m_endpoint;
     QMap<QString, SipAccount*> m_accounts;
+    QMap<QString, QString> m_accountLabels;
     QMap<pjsip_transport_type_e, pj::TransportId> m_transports;
     QString m_activeAccountId;
     SipCall *m_currentCall = nullptr;

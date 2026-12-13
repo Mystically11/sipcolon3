@@ -10,17 +10,19 @@ class AccountDialog : public QDialog {
 public:
     explicit AccountDialog(QWidget *parent = nullptr);
 
+    QString displayName() const;
     QString username() const;
     QString password() const;
     QString domain() const;
     QString transport() const;
 
     void loadFromSettings();
-    void setCredentials(const QString &user, const QString &domain, const QString &transport);
+    void setCredentials(const QString &displayName, const QString &user, const QString &domain, const QString &transport);
 
 private:
     void setupUi();
 
+    QLineEdit *m_displayName;
     QLineEdit *m_user;
     QLineEdit *m_pass;
     QLineEdit *m_domain;

@@ -21,8 +21,10 @@ void AccountDialog::setupUi() {
 
     auto *form = new QFormLayout();
 
+    m_displayName = new QLineEdit(this);
+    form->addRow("Display name:", m_displayName);
+
     m_user = new QLineEdit(this);
-    m_user->setPlaceholderText("username");
     form->addRow("Username:", m_user);
 
     m_pass = new QLineEdit(this);
@@ -61,12 +63,15 @@ void AccountDialog::loadFromSettings() {
     readJob->start();
 }
 
-void AccountDialog::setCredentials(const QString &user, const QString &domain, const QString &transport) {
+void AccountDialog::setCredentials(const QString &displayName, const QString &user, const QString &domain, const QString &transport) {
+    m_displayName->setText(displayName);
+    m_pass->setPlaceholderText("Leave blank to keep current password");
     m_user->setText(user);
     m_domain->setText(domain);
     m_transport->setCurrentText(transport.toUpper());
 }
 
+QString AccountDialog::displayName() const { return m_displayName->text().trimmed(); }
 QString AccountDialog::username() const { return m_user->text().trimmed(); }
 QString AccountDialog::password() const { return m_pass->text(); }
 QString AccountDialog::domain() const { return m_domain->text().trimmed(); }

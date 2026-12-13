@@ -7,10 +7,11 @@ struct AccountInfo {
     QString username;
     QString domain;
     QString transport;
+    QString displayName;
     bool autoConnect = true;
 
-    QString displayName() const {
-        return username + "@" + domain;
+    QString label() const {
+        return displayName.isEmpty() ? id : displayName;
     }
 
     static QString makeId(const QString &user, const QString &domain) {
