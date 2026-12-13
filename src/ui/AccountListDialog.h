@@ -26,6 +26,7 @@ private slots:
 
 private:
     void setupUi();
+    void setRegistrationIcon(QListWidgetItem *item, bool registered);
 
     SipManager *m_sip;
 

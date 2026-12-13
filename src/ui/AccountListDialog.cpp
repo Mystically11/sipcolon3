@@ -15,6 +15,19 @@ AccountListDialog::AccountListDialog(SipManager *sip, QWidget *parent)
     setWindowTitle("SIP Accounts");
     setMinimumSize(400, 300);
     setupUi();
+
+    connect(m_sip, &SipManager::registrationState,
+            this, [this](const QString &accountId, bool registered) {
+        for (int i = 0; i < m_list->count(); ++i) {
+            auto *item = m_list->item(i);
+            if (item->text() == accountId)
+                setRegistrationIcon(item, registered);
+        }
+    }, Qt::QueuedConnection);
+}
+
+void AccountListDialog::setRegistrationIcon(QListWidgetItem *item, bool registered) {
+    item->setIcon(QIcon::fromTheme(registered ? "dialog-ok" : "dialog-warning"));
 }
 
 void AccountListDialog::setupUi() {
@@ -55,11 +68,7 @@ void AccountListDialog::loadAccounts() {
         auto *item = new QListWidgetItem(id, m_list);
         item->setData(Qt::UserRole, i);
 
-        if (m_sip->isRegistered(id)) {
-            item->setIcon(QIcon::fromTheme("dialog-ok"));
-        } else {
-            item->setIcon(QIcon::fromTheme("dialog-warning"));
-        }
+        setRegistrationIcon(item, m_sip->isRegistered(id));
     }
     s.endArray();
 }
