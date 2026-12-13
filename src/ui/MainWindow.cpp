@@ -23,6 +23,7 @@
 #include <QToolBar>
 #include <QFileDialog>
 #include <QDir>
+#include <QPainter>
 
 #include <pjsip/sip_types.h>
 
@@ -291,7 +292,17 @@ void MainWindow::updateCallBanner() {
 
 void MainWindow::applyTrayIcon() {
     bool mono = QSettings().value("tray/monochrome", false).toBool();
-    m_tray->setIcon(QIcon(mono ? ":/icons/sipcolon3-512-monochrome.png" : ":/icons/sipcolon3.png"));
+    QImage src(mono ? ":/icons/sipcolon3-512-monochrome.png" : ":/icons/sipcolon3.png");
+
+    const int side = qRound(qMax(src.width(), src.height()) / 0.8);
+    QImage canvas(side, side, QImage::Format_ARGB32_Premultiplied);
+    canvas.fill(Qt::transparent);
+
+    QPainter p(&canvas);
+    p.drawImage((side - src.width()) / 2, (side - src.height()) / 2, src);
+    p.end();
+
+    m_tray->setIcon(QIcon(QPixmap::fromImage(canvas)));
 }
 
 void MainWindow::loadRingtone() {

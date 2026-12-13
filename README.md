@@ -2,6 +2,12 @@
 
 A SIP (:3) client
 
+<p style="display:flex; gap:2%;">
+  <img src="images/showcase_1.png" width="40%" alt="Sip:3 dialpad" />
+  <img src="images/showcase_2.png" width="40%" alt="Sip:3 ongoing call" /> 
+</p>
+
+
 ## Install
 
 Download the `.flatpak` from the latest release in the [releases](https://github.com/Mystically11/sipcolon3/releases) page, then run the following command in the folder you downloaded it to:
