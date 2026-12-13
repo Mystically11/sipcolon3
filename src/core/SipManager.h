@@ -54,6 +54,7 @@ signals:
 private:
     pj::Endpoint m_endpoint;
     QMap<QString, SipAccount*> m_accounts;
+    QMap<pjsip_transport_type_e, pj::TransportId> m_transports;
     QString m_activeAccountId;
     SipCall *m_currentCall = nullptr;
 
@@ -61,4 +62,5 @@ private:
     friend class SipCall;
 
     void setCurrentCall(SipCall *call);
+    void ensureTransport(const QString &transport);
 };

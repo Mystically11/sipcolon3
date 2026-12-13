@@ -59,23 +59,26 @@ SipManager::~SipManager() {
 
 // ===== ACCOUNT STUFF =====
 
+void SipManager::ensureTransport(const QString &transport) {
+    QString t = transport.toLower();
+    pjsip_transport_type_e type = PJSIP_TRANSPORT_UDP;
+    if (t == "tls") type = PJSIP_TRANSPORT_TLS;
+    else if (t == "tcp") type = PJSIP_TRANSPORT_TCP;
+
+    if (m_transports.contains(type)) return;
+
+    pj::TransportConfig tCfg;
+    tCfg.port = 0;
+    m_transports.insert(type, m_endpoint.transportCreate(type, tCfg));
+}
+
 void SipManager::addAccount(const AccountInfo &info, const QString &password) {
     // if already exists, remove the old one
     removeAccount(info.id);
 
-    // create transport if needed
-    pj::TransportConfig tCfg;
-    tCfg.port = 0;
-
-    if (info.transport.toLower() == "tls") {
-        m_endpoint.transportCreate(PJSIP_TRANSPORT_TLS, tCfg);
-    } else if (info.transport.toLower() == "tcp") {
-        m_endpoint.transportCreate(PJSIP_TRANSPORT_TCP, tCfg);
-    } else {
-        m_endpoint.transportCreate(PJSIP_TRANSPORT_UDP, tCfg);
-    }
-
     try {
+        ensureTransport(info.transport);
+
         pj::AccountConfig acfg;
         acfg.idUri = QString("sip:%1@%2").arg(info.username, info.domain).toStdString();
         acfg.regConfig.registrarUri =
