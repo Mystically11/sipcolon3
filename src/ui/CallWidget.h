@@ -20,6 +20,8 @@ public:
     void stopDurationTimer();
     void showIncomingControls(bool incoming);
     void resetMuteHold();
+    void toggleMute();
+    void toggleHold();
 
 signals:
     void hangupClicked();
@@ -28,6 +30,10 @@ signals:
     void acceptClicked();
     void declineClicked();
     void dtmfPressed(const QString &digit);
+    void callerChanged(const QString &displayName);
+    void statusChanged(const QString &text);
+    void muteChanged(bool muted);
+    void holdChanged(bool held);
 
 private:
     void setupUi();

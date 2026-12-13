@@ -15,6 +15,7 @@ class DialPad;
 class CallWidget;
 class CallHistoryWidget;
 class ErrorBanner;
+class CallBanner;
 class QPushButton;
 
 class MainWindow : public QMainWindow {
@@ -39,6 +40,9 @@ private:
     void autoRegister();
     void loadRingtone();
     void applyTrayIcon();
+    void showBaseView();
+    void closeOverlays();
+    void updateCallBanner();
 
     SipManager *m_sip;
 
@@ -50,6 +54,7 @@ private:
     DialPad *m_dialPad;
     CallWidget *m_callWidget;
     ErrorBanner *m_errorBanner;
+    CallBanner *m_callBanner;
     
     QLabel *m_accountLabel;
     QLabel *m_statusLabel;
@@ -61,6 +66,7 @@ private:
     CallHistoryWidget *m_historyWidget;
     CallRecord m_activeCall;
     bool m_calledFromHistory = false;
+    bool m_inCall = false;
 
 protected:
     void closeEvent(QCloseEvent *event) override;

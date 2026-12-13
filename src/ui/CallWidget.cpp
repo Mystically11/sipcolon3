@@ -13,6 +13,7 @@ CallWidget::CallWidget(QWidget *parent)
         m_durationLabel->setText(
             QString("%1:%2").arg(s / 60, 2, 10, QChar('0'))
                             .arg(s % 60, 2, 10, QChar('0')));
+        emit statusChanged(m_durationLabel->text());
     });
 }
 
@@ -77,6 +78,7 @@ void CallWidget::setupUi() {
     m_muteBtn->setAccessibleName("Mute");
     m_muteBtn->setIcon(QIcon::fromTheme("microphone-sensitivity-muted"));
     connect(m_muteBtn, &QPushButton::clicked, this, &CallWidget::muteClicked);
+    connect(m_muteBtn, &QPushButton::toggled, this, &CallWidget::muteChanged);
 
     m_holdBtn = new QPushButton(this);
     m_holdBtn->setCheckable(true);
@@ -86,6 +88,7 @@ void CallWidget::setupUi() {
     m_holdBtn->setAccessibleName("Hold");
     m_holdBtn->setIcon(QIcon::fromTheme("media-playback-pause"));
     connect(m_holdBtn, &QPushButton::clicked, this, &CallWidget::holdClicked);
+    connect(m_holdBtn, &QPushButton::toggled, this, &CallWidget::holdChanged);
 
     m_hangupBtn = new QPushButton(this);
     m_hangupBtn->setMinimumWidth(activeControlsWidth);
@@ -129,10 +132,13 @@ void CallWidget::setupUi() {
 void CallWidget::setCallerInfo(const QString &name, const QString &uri) {
     m_nameLabel->setText(name.isEmpty() ? uri : name);
     m_uriLabel->setText(uri);
+    emit callerChanged(m_nameLabel->text());
 }
 
 void CallWidget::setStateText(const QString &text) {
     m_stateLabel->setText(text);
+    if (!m_tick.isActive())
+        emit statusChanged(text);
 }
 
 void CallWidget::startDurationTimer() {
@@ -140,6 +146,7 @@ void CallWidget::startDurationTimer() {
     m_tick.start(500);
     m_durationLabel->setText("00:00");
     m_durationLabel->show();
+    emit statusChanged(m_durationLabel->text());
 }
 
 void CallWidget::stopDurationTimer() {
@@ -158,6 +165,14 @@ void CallWidget::resetMuteHold() {
     m_holdBtn->setChecked(false);
     m_dtmfToggle->setChecked(false);
     m_dtmfPad->hide();
+}
+
+void CallWidget::toggleMute() {
+    m_muteBtn->click();
+}
+
+void CallWidget::toggleHold() {
+    m_holdBtn->click();
 }
 
 void CallWidget::buildDtmfPad() {

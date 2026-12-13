@@ -1,5 +1,6 @@
 #include "AccountDialog.h"
 #include "AccountListDialog.h"
+#include "CallBanner.h"
 #include "CallWidget.h"
 #include "CallHistoryWidget.h"
 #include "DialPad.h"
@@ -74,6 +75,9 @@ void MainWindow::setupUi() {
     m_errorBanner = new ErrorBanner(central);
     centralLayout->addWidget(m_errorBanner);
 
+    m_callBanner = new CallBanner(central);
+    centralLayout->addWidget(m_callBanner);
+
     m_stack = new QStackedWidget(central);
     centralLayout->addWidget(m_stack, 1);
 
@@ -84,6 +88,16 @@ void MainWindow::setupUi() {
     m_stack->addWidget(m_dialPad);
     m_stack->addWidget(m_callWidget);
     m_stack->addWidget(m_historyWidget);
+
+    connect(m_stack, &QStackedWidget::currentChanged, this, &MainWindow::updateCallBanner);
+    connect(m_callWidget, &CallWidget::callerChanged, m_callBanner, &CallBanner::setCaller);
+    connect(m_callWidget, &CallWidget::statusChanged, m_callBanner, &CallBanner::setStatus);
+    connect(m_callWidget, &CallWidget::muteChanged, m_callBanner, &CallBanner::setMuted);
+    connect(m_callWidget, &CallWidget::holdChanged, m_callBanner, &CallBanner::setHeld);
+    connect(m_callBanner, &CallBanner::muteClicked, m_callWidget, &CallWidget::toggleMute);
+    connect(m_callBanner, &CallBanner::holdClicked, m_callWidget, &CallWidget::toggleHold);
+    connect(m_callBanner, &CallBanner::hangupClicked, m_sip, &SipManager::hangupCall);
+    connect(m_callBanner, &CallBanner::returnClicked, this, &MainWindow::closeOverlays);
     
     connect(m_historyWidget, &CallHistoryWidget::callRequested,
         this, &MainWindow::onCallRequested);
@@ -104,9 +118,9 @@ void MainWindow::setupUi() {
     connect(m_historyBtn, &QPushButton::clicked, this, [this](bool checked) {
         if (checked) {
             m_historyWidget->refresh();
-            m_stack->setCurrentIndex(2);
+            m_stack->setCurrentWidget(m_historyWidget);
         } else {
-            m_stack->setCurrentIndex(0);
+            showBaseView();
         }
     });
 
@@ -263,6 +277,22 @@ void MainWindow::setupTray() {
     loadRingtone();
 }
 
+void MainWindow::showBaseView() {
+    if (m_inCall)
+        m_stack->setCurrentWidget(m_callWidget);
+    else
+        m_stack->setCurrentWidget(m_dialPad);
+}
+
+void MainWindow::closeOverlays() {
+    m_historyBtn->setChecked(false);
+    showBaseView();
+}
+
+void MainWindow::updateCallBanner() {
+    m_callBanner->setVisible(m_inCall && m_stack->currentWidget() != m_callWidget);
+}
+
 void MainWindow::applyTrayIcon() {
     bool mono = QSettings().value("tray/monochrome", false).toBool();
     m_tray->setIcon(QIcon(mono ? ":/icons/sipcolon3-512-monochrome.png" : ":/icons/sipcolon3.png"));
@@ -381,7 +411,8 @@ void MainWindow::onCallState(int state, const QString &stateText) {
         m_callWidget->showIncomingControls(false);
         m_callWidget->resetMuteHold();
         m_callWidget->setStateText("Calling…");
-        m_stack->setCurrentIndex(1);
+        m_inCall = true;
+        closeOverlays();
         break;
     case PJSIP_INV_STATE_EARLY:
         m_callWidget->setStateText(m_activeCall.direction == "incoming" ? "Incoming call" : "Early media");
@@ -418,13 +449,15 @@ void MainWindow::onCallState(int state, const QString &stateText) {
         }
         m_ringtone->stop();
         m_callWidget->stopDurationTimer();
-        if (m_calledFromHistory) {
+        m_inCall = false;
+        updateCallBanner();
+        if (m_calledFromHistory || m_historyBtn->isChecked()) {
             m_calledFromHistory = false;
             m_historyWidget->refresh();
             m_historyBtn->setChecked(true);
-            m_stack->setCurrentIndex(2);
+            m_stack->setCurrentWidget(m_historyWidget);
         } else {
-            m_stack->setCurrentIndex(0);
+            showBaseView();
         }
         break;
 
@@ -449,7 +482,8 @@ void MainWindow::onIncomingCall(const QString &uri, const QString &name) {
     m_callWidget->setStateText("Incoming call");
     m_callWidget->showIncomingControls(true);
     m_callWidget->resetMuteHold();
-    m_stack->setCurrentIndex(1);
+    m_inCall = true;
+    closeOverlays();
 
     show();
     raise();
@@ -485,7 +519,6 @@ void MainWindow::onCallRequested(const QString &number) {
     }
     if (m_sip->isInCall()) return;
     m_calledFromHistory = m_historyBtn->isChecked();
-    m_historyBtn->setChecked(false);
     m_sip->makeCall(number);
 }
 
