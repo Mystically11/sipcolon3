@@ -9,6 +9,7 @@
 #include "RingtoneDialog.h"
 #include "../core/SipErrors.h"
 #include "../core/SipManager.h"
+#include "../core/UpdateChecker.h"
 
 #include <qt6keychain/keychain.h>
 
@@ -24,6 +25,10 @@
 #include <QFileDialog>
 #include <QDir>
 #include <QPainter>
+#include <QDesktopServices>
+#include <QTimer>
+
+#include <utility>
 
 #include <pjsip/sip_types.h>
 
@@ -32,10 +37,12 @@ MainWindow::MainWindow(QWidget *parent)
 {
     m_sip = new SipManager(this);
     m_callHistory = new CallHistory(this);
+    m_updateChecker = new UpdateChecker(this);
 
     setupUi();
     setupMenu();
     setupTray();
+    setupUpdateChecker();
 
     connect(m_sip, &SipManager::registrationState,
             this, &MainWindow::onRegistrationState, Qt::QueuedConnection);
@@ -191,6 +198,21 @@ void MainWindow::setupMenu() {
         QApplication::quit();
     });
     
+    auto *checkUpdatesAction = help->addAction("Check for &Updates…");
+    connect(checkUpdatesAction, &QAction::triggered, this, [this]() {
+        m_manualUpdateCheck = true;
+        m_updateChecker->check();
+    });
+
+    auto *autoUpdateAction = help->addAction("Check for Updates on &Startup");
+    autoUpdateAction->setCheckable(true);
+    autoUpdateAction->setChecked(QSettings().value("updates/checkOnStartup", true).toBool());
+    connect(autoUpdateAction, &QAction::toggled, this, [](bool checked) {
+        QSettings().setValue("updates/checkOnStartup", checked);
+    });
+
+    help->addSeparator();
+
     auto *aboutAction = help->addAction("&About sip:3");
     connect(aboutAction, &QAction::triggered, this, [this]() {
         auto *dlg = new QDialog(this);
@@ -539,4 +561,53 @@ void MainWindow::refreshAccountCombo() {
         m_accountCombo->setItemData(m_accountCombo->count() - 1, id, Qt::ToolTipRole);
     }
     m_accountCombo->setCurrentIndex(m_accountCombo->findData(m_sip->activeAccountId()));
+}
+
+void MainWindow::setupUpdateChecker() {
+    connect(m_updateChecker, &UpdateChecker::updateAvailable, this,
+            [this](const QString &version, const QUrl &url) {
+        const bool manual = std::exchange(m_manualUpdateCheck, false);
+        if (manual) {
+            auto answer = QMessageBox::question(this, "Update Available",
+                QString("sip:3 %1 is available (you have %2).\n\nOpen the download page?")
+                    .arg(version, QApplication::applicationVersion()));
+            if (answer == QMessageBox::Yes) QDesktopServices::openUrl(url);
+            return;
+        }
+
+        QSettings s;
+        if (s.value("updates/notifiedVersion").toString() == version) return;
+        s.setValue("updates/notifiedVersion", version);
+        notifyUpdateAvailable(version, url);
+    });
+
+    connect(m_updateChecker, &UpdateChecker::upToDate, this, [this]() {
+        if (!std::exchange(m_manualUpdateCheck, false)) return;
+        QMessageBox::information(this, "No Updates",
+            QString("You're running the latest version of sip:3 (%1).")
+                .arg(QApplication::applicationVersion()));
+    });
+
+    connect(m_updateChecker, &UpdateChecker::checkFailed, this, [this](const QString &reason) {
+        if (!std::exchange(m_manualUpdateCheck, false)) return;
+        QMessageBox::warning(this, "Update Check Failed",
+            QString("Couldn't check for updates:\n%1").arg(reason));
+    });
+
+    if (QSettings().value("updates/checkOnStartup", true).toBool()) {
+        QTimer::singleShot(5000, m_updateChecker, &UpdateChecker::check);
+    }
+}
+
+void MainWindow::notifyUpdateAvailable(const QString &version, const QUrl &url) {
+    auto *notification = new KNotification("updateAvailable");
+    notification->setTitle("Update Available");
+    notification->setText(QString("sip:3 %1 is available.").arg(version));
+
+    auto *downloadAction = notification->addAction("Download");
+    connect(downloadAction, &KNotificationAction::activated, this, [url]() {
+        QDesktopServices::openUrl(url);
+    });
+
+    notification->sendEvent();
 }

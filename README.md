@@ -26,7 +26,7 @@ flatpak run dev.mystically.sipcolon3
 ### Install dependencies (Red Hat)
 
 ```bash
-sudo dnf install qt6-qtbase-devel pjproject-devel qtkeychain-qt6-devel qt6-qtmultimedia-devel kf6-knotifications-devel cmake gcc-c++ pkg-config
+sudo dnf install qt6-qtbase-devel pjproject-devel qtkeychain-qt6-devel qt6-qtmultimedia-devel kf6-knotifications-devel cmake make gcc-c++ pkg-config
 ```
 > [!NOTE]
 > If you get `PJMEDIA_EAUD_NODEFDEV` (no audio device found) when making calls, the package lacks ALSA support. Rebuild pjproject from source:
@@ -44,14 +44,13 @@ sudo ldconfig
 ### Build
 
 ```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j$(nproc)
+make build
 ```
 
 ### Run
 
 ```bash
-./build/sipcolon3
+make run
 ```
 
 ## License

@@ -9,7 +9,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 # dependencies
-find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Multimedia Sql)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Multimedia Sql Network)
 find_package(PkgConfig REQUIRED)
 find_package(Qt6Keychain REQUIRED)
 find_package(KF6Notifications REQUIRED)
@@ -49,6 +49,8 @@ set(SOURCES
     src/ui/ErrorBanner.h
     src/ui/CallBanner.cpp
     src/ui/CallBanner.h
+    src/core/UpdateChecker.cpp
+    src/core/UpdateChecker.h
 )
 
 qt6_add_resources(RESOURCES resources.qrc)
@@ -66,6 +68,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Gui
     Qt6::Multimedia
     Qt6::Sql
+    Qt6::Network
     PkgConfig::PJSIP
     qt6keychain
     KF6::Notifications

@@ -7,3 +7,9 @@ Name=Incoming Call
 Comment=Someone is calling
 Action=Popup
 Urgency=Critical
+
+[Event/updateAvailable]
+Name=Update Available
+Comment=A new version of sip:3 is available
+Action=Popup
+Urgency=Low

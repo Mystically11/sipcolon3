@@ -9,8 +9,10 @@
 #include <QStackedWidget>
 #include <QSystemTrayIcon>
 #include <QLabel>
+#include <QUrl>
 
 class SipManager;
+class UpdateChecker;
 class DialPad;
 class CallWidget;
 class CallHistoryWidget;
@@ -43,8 +45,12 @@ private:
     void showBaseView();
     void closeOverlays();
     void updateCallBanner();
+    void setupUpdateChecker();
+    void notifyUpdateAvailable(const QString &version, const QUrl &url);
 
     SipManager *m_sip;
+    UpdateChecker *m_updateChecker;
+    bool m_manualUpdateCheck = false;
 
     QSystemTrayIcon *m_tray;
     KNotification *m_incomingNotification = nullptr;
